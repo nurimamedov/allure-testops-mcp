@@ -102,7 +102,7 @@ export class AllureApiClient {
         return (await response.json()) as T;
       }
 
-      return (await response.text()) as T;
+      throw new Error(`Allure API ${method} ${path} returned non-JSON content (${contentType}); check API prefix.`);
     }
 
     throw new Error(`Allure API ${method} ${path} failed after retries.`);
@@ -110,7 +110,8 @@ export class AllureApiClient {
 
   private buildUrl(path: string, query?: QueryParams): string {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-    const url = new URL(`${this.baseUrl}${normalizedPath}`);
+    const apiPath = normalizedPath.replace(/^\/api(?=\/)/, process.env.ALLURE_API_PREFIX ?? "/api");
+    const url = new URL(`${this.baseUrl}${apiPath}`);
 
     if (!query) {
       return url.toString();
