@@ -61,8 +61,8 @@ describe("createTestCaseTools", () => {
 
     expectRequiredFields(bundle.tools, "search_test_cases", ["rql"]);
     expectRequiredFields(bundle.tools, "get_test_case", ["id"]);
-    expectRequiredFields(bundle.tools, "create_test_case", ["payload"]);
-    expectRequiredFields(bundle.tools, "update_test_case", ["id", "payload"]);
+    expectRequiredFields(bundle.tools, "create_test_case", []);
+    expectRequiredFields(bundle.tools, "update_test_case", ["id"]);
     expectRequiredFields(bundle.tools, "set_test_case_tags", ["testCaseId", "payload"]);
     expectRequiredFields(bundle.tools, "set_test_case_issues", ["testCaseId", "payload"]);
     expectRequiredFields(bundle.tools, "set_test_case_custom_fields", ["testCaseId", "payload"]);
@@ -109,10 +109,10 @@ describe("createTestCaseTools", () => {
   it("create and update handlers validate payload object", async () => {
     const bundle = createTestCaseTools(client as never);
     await expect(bundle.handlers.create_test_case({ payload: [] })).rejects.toThrow(
-      '"payload" must be an object.',
+      "payload: expected object",
     );
     await expect(bundle.handlers.update_test_case({ id: 4, payload: [] })).rejects.toThrow(
-      '"payload" must be an object.',
+      "payload: expected object",
     );
   });
 

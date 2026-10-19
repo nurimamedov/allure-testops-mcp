@@ -32,15 +32,21 @@
   },
   "/workflowschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "WorkflowSchemaCreateDto"
+   }
   },
   "/workflow": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "WorkflowCreateDto"
+   }
   },
   "/widget": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "WidgetCreateDto"
+   }
   },
   "/webhook": {
    "post": {}
@@ -49,16 +55,24 @@
    "post": {}
   },
   "/upload/stop": {
-   "post": {}
+   "post": {
+    "requestBody": "ExternalRunStopRequestDto"
+   }
   },
   "/upload/run": {
-   "post": {}
+   "post": {
+    "requestBody": "ExternalRunStartRequestDto"
+   }
   },
   "/upload/start": {
-   "post": {}
+   "post": {
+    "requestBody": "ExternalRunStartRequestDto"
+   }
   },
   "/upload/session": {
-   "post": {}
+   "post": {
+    "requestBody": "ManualSessionRequestDto"
+   }
   },
   "/upload/file": {
    "post": {}
@@ -68,28 +82,40 @@
   },
   "/treepath": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TreePathCreateDto"
+   }
   },
   "/tree": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TreeCreateDto"
+   }
   },
   "/testresulttree/select": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultTreeSelectionDto"
+   }
   },
   "/testresult": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestResultCreateDto"
+   }
   },
   "/testresult/{testResultId}/testkey": {
    "get": {},
    "post": {}
   },
   "/testresult/{testResultId}/rerun": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultRerunDto"
+   }
   },
   "/testresult/{testResultId}/retry": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultRerunDto"
+   }
   },
   "/testresult/{testResultId}/members": {
    "get": {},
@@ -101,10 +127,14 @@
   },
   "/testresult/{testResultId}/defect": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestResultNewDefectDto"
+   }
   },
   "/testresult/{testResultId}/defect/{defectId}": {
-   "post": {},
+   "post": {
+    "requestBody": "TestResultLinkDefectDto"
+   },
    "delete": {}
   },
   "/testresult/{testResultId}/cfv": {
@@ -115,43 +145,69 @@
    "post": {}
   },
   "/testresult/{id}/resolve": {
-   "post": {}
+   "post": {
+    "requestBody": "ResolveRequestDto"
+   }
   },
   "/testresult/{id}/mute": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultMuteReason"
+   }
   },
   "/testresult/{id}/assign": {
-   "post": {}
+   "post": {
+    "requestBody": "AssignRequestDto"
+   }
   },
   "/testresult/{id}/active": {
-   "post": {}
+   "post": {
+    "requestBody": "ActiveRequestDto"
+   }
   },
   "/testresult/bulk/unmute": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkDto"
+   }
   },
   "/testresult/bulk/tag/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkEntityIdsDto"
+   }
   },
   "/testresult/bulk/tag/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkTagDto"
+   }
   },
   "/testresult/bulk/resolve": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkResolveDto"
+   }
   },
   "/testresult/bulk/rerun": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkRerunDto"
+   }
   },
   "/testresult/bulk/mute": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkMuteDto"
+   }
   },
   "/testresult/bulk/hide": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkDto"
+   }
   },
   "/testresult/bulk/defect/link": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkEntityIdsDto"
+   }
   },
   "/testresult/bulk/assign": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultBulkAssignDto"
+   }
   },
   "/testresult/attachment": {
    "get": {},
@@ -159,34 +215,48 @@
   },
   "/testplan": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestPlanCreateDto"
+   }
   },
   "/testplan/{id}/sync": {
    "post": {}
   },
   "/testplan/{id}/run": {
-   "post": {}
+   "post": {
+    "requestBody": "TestPlanRunRequestDto"
+   }
   },
   "/testplan/{id}/resetjob": {
    "post": {}
   },
   "/testplan/{id}/jobparameter": {
-   "post": {}
+   "post": {
+    "requestBody": "TestPlanJobParametersDto"
+   }
   },
   "/testplan/{id}/assign": {
-   "post": {}
+   "post": {
+    "requestBody": "TestPlanAssignDto"
+   }
   },
   "/testlayerschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestLayerSchemaCreateDto"
+   }
   },
   "/testlayer": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestLayerCreateDto"
+   }
   },
   "/testkeyschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestKeySchemaCreateDto"
+   }
   },
   "/testfixtureresult/attachment": {
    "get": {},
@@ -194,34 +264,52 @@
   },
   "/testcaseupdateschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseUpdateSchemaCreateDto"
+   }
   },
   "/testcasetree/select": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeSelectionDto"
+   }
   },
   "/testcasetree/runstats": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeRunStatRequestDto"
+   }
   },
   "/testcasetree/leaf": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeLeafAddDto"
+   }
   },
   "/testcasetree/leaf/rename": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeLeafRenameDto"
+   }
   },
   "/testcasetree/job": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeRunStatRequestDto"
+   }
   },
   "/testcasetree/group": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeGroupAddDto"
+   }
   },
   "/testcasetree/group/rename": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseTreeGroupRenameDto"
+   }
   },
   "/testcase": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseCreateDto"
+   }
   },
   "/testcase/{testCaseId}/testkey": {
    "get": {},
@@ -257,92 +345,146 @@
   },
   "/testcase/{id}/scenario": {
    "get": {},
-   "post": {},
+   "post": {
+    "requestBody": "TestCaseScenarioDto"
+   },
    "delete": {}
   },
   "/testcase/{id}/restore": {
    "post": {}
   },
   "/testcase/{id}/detachautomation": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseDetachAutomationRqDto"
+   }
   },
   "/testcase/{id}/clone": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseCloneRqDto"
+   }
   },
   "/testcase/tms/sync": {
-   "post": {}
+   "post": {
+    "requestBody": "ProjectSyncRequest"
+   }
   },
   "/testcase/import/csv/{importRequestId}/submit": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseCsvImportOptions"
+   }
   },
   "/testcase/import/csv/{importRequestId}/preview": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseCsvPreviewOptions"
+   }
   },
   "/testcase/import/csv/{importRequestId}/info": {
-   "post": {}
+   "post": {
+    "requestBody": "CsvImportOptions"
+   }
   },
   "/testcase/example/nwise": {
    "post": {}
   },
   "/testcase/bulk/testplan/create": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkTestPlanCreateDto"
+   }
   },
   "/testcase/bulk/tag/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkEntityIdsDto"
+   }
   },
   "/testcase/bulk/tag/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkTagDto"
+   }
   },
   "/testcase/bulk/sync": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseSyncRqDto"
+   }
   },
   "/testcase/bulk/status/set": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkStatusDto"
+   }
   },
   "/testcase/bulk/run/new": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkRunNewLaunchDto"
+   }
   },
   "/testcase/bulk/run": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkRunNewLaunchDto"
+   }
   },
   "/testcase/bulk/run/existing": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkRunExistingLaunchDto"
+   }
   },
   "/testcase/bulk/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkDto"
+   }
   },
   "/testcase/bulk/mute/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkMuteDto"
+   }
   },
   "/testcase/bulk/move": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkProjectChangeDto"
+   }
   },
   "/testcase/bulk/member/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkEntityIdsDto"
+   }
   },
   "/testcase/bulk/member/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkMemberDto"
+   }
   },
   "/testcase/bulk/layer/set": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkLayerDto"
+   }
   },
   "/testcase/bulk/issue/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkEntityIdsDto"
+   }
   },
   "/testcase/bulk/issue/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkIssueDto"
+   }
   },
   "/testcase/bulk/externallink/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkExternalLinkDto"
+   }
   },
   "/testcase/bulk/clone": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkCloneDto"
+   }
   },
   "/testcase/bulk/cfv/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkEntityIdsDto"
+   }
   },
   "/testcase/bulk/cfv/add": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseBulkCfvDto"
+   }
   },
   "/testcase/attachment": {
    "get": {},
@@ -350,7 +492,9 @@
   },
   "/tag": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "TestTagCreateDto"
+   }
   },
   "/storage/upgrade/v2/test-result": {
    "post": {}
@@ -369,66 +513,96 @@
   },
   "/status": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "StatusCreateDto"
+   }
   },
   "/roleschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "RoleSchemaCreateDto"
+   }
   },
   "/role": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "RoleCreateDto"
+   }
   },
   "/projectproperty": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "ProjectPropertyCreateDto"
+   }
   },
   "/project": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "ProjectCreateDto"
+   }
   },
   "/project/{projectId}/categorymatcher": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "ProjectCategoryMatcherAddDto"
+   }
   },
   "/project/{projectId}/categorymatcher/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "ProjectCategoryMatcherRemoveDto"
+   }
   },
   "/project/{projectId}/category": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "ProjectCategoryAddDto"
+   }
   },
   "/project/{projectId}/category/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "ProjectCategoryRemoveDto"
+   }
   },
   "/project/{id}/favorite": {
    "post": {}
   },
   "/project/access/{projectId}/group": {
    "get": {},
-   "post": {},
+   "post": {
+    "requestBody": "ProjectAccessGroupAddDto"
+   },
    "delete": {}
   },
   "/project/access/{projectId}/collaborator": {
    "get": {},
-   "post": {},
+   "post": {
+    "requestBody": "ProjectAccessCollaboratorAddDto"
+   },
    "delete": {}
   },
   "/permissionset": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "PermissionSetCreateDto"
+   }
   },
   "/mute": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "MuteCreateDto"
+   }
   },
   "/member": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "MemberCreateDto"
+   }
   },
   "/launch": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "LaunchCreateDto"
+   }
   },
   "/launch/{launchId}/upload": {
    "post": {}
@@ -443,10 +617,14 @@
    "post": {}
   },
   "/launch/{id}/testplan/add": {
-   "post": {}
+   "post": {
+    "requestBody": "LaunchTestPlanAddDto"
+   }
   },
   "/launch/{id}/testcase/add": {
-   "post": {}
+   "post": {
+    "requestBody": "LaunchTestCasesAddDto"
+   }
   },
   "/launch/{id}/reopen": {
    "post": {}
@@ -455,7 +633,9 @@
    "post": {}
   },
   "/launch/{id}/copy": {
-   "post": {}
+   "post": {
+    "requestBody": "LaunchCopyRqDto"
+   }
   },
   "/launch/{id}/close": {
    "post": {}
@@ -465,13 +645,19 @@
   },
   "/launch/tag": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "LaunchTagCreateDto"
+   }
   },
   "/launch/new": {
-   "post": {}
+   "post": {
+    "requestBody": "CreateLaunchEvent"
+   }
   },
   "/launch/merge": {
-   "post": {}
+   "post": {
+    "requestBody": "LaunchMergeDto"
+   }
   },
   "/jobrun/{id}/upload": {
    "post": {}
@@ -483,136 +669,206 @@
    "post": {}
   },
   "/jobrun/{id}/rerun": {
-   "post": {}
+   "post": {
+    "requestBody": "JobRerunRequestDto"
+   }
   },
   "/job": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "JobCreateDto"
+   }
   },
   "/job/{id}/sync": {
    "post": {}
   },
   "/job/{id}/run": {
-   "post": {}
+   "post": {
+    "requestBody": "JobRunRequestDto"
+   }
   },
   "/issueschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "IssueSchemaCreateDto"
+   }
   },
   "/issue": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "IssueCreateDto"
+   }
   },
   "/integration": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "IntegrationCreateDto"
+   }
   },
   "/integration/webhook": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "IntegrationWebhookCreateDto"
+   }
   },
   "/integration/validate": {
-   "post": {}
+   "post": {
+    "requestBody": "IntegrationValidateDto"
+   }
   },
   "/integration/project": {
-   "post": {}
+   "post": {
+    "requestBody": "ProjectIntegrationCreateDto"
+   }
   },
   "/integration/project/validate": {
-   "post": {}
+   "post": {
+    "requestBody": "ProjectIntegrationValidateDto"
+   }
   },
   "/integration/issue/{integrationId}/fixlinks": {
    "post": {}
   },
   "/integration/export": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "IntegrationExportCreateDto"
+   }
   },
   "/importrequest": {
    "get": {},
    "post": {}
   },
   "/iframe/testcases": {
-   "post": {}
+   "post": {
+    "requestBody": "IframeBulkCreateTestCaseDto"
+   }
   },
   "/iframe/testcases/linkissue": {
-   "post": {}
+   "post": {
+    "requestBody": "IframeTestCaseWithIssueDto"
+   }
   },
   "/iframe/testcase": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "IframeCreateTestCaseDto"
+   }
   },
   "/filter": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "FilterCreateDto"
+   }
   },
   "/filter/base": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "FilterBaseSetDto"
+   }
   },
   "/export/testresult/csv": {
-   "post": {}
+   "post": {
+    "requestBody": "TestResultCsvExportOptions"
+   }
   },
   "/export/testcase/pdf": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCasePdfOptions"
+   }
   },
   "/export/testcase/csv": {
-   "post": {}
+   "post": {
+    "requestBody": "TestCaseCsvExportOptions"
+   }
   },
   "/export/launch/pdf": {
-   "post": {}
+   "post": {
+    "requestBody": "LaunchPdfOptions"
+   }
   },
   "/evv": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "EnvVarValueCreateDto"
+   }
   },
   "/evschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "EnvVarSchemaCreateDto"
+   }
   },
   "/ev/merge": {
-   "post": {}
+   "post": {
+    "requestBody": "EnvVarMergeDto"
+   }
   },
   "/environment/merge": {
-   "post": {}
+   "post": {
+    "requestBody": "EnvVarMergeDto"
+   }
   },
   "/ev": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "EnvVarCreateDto"
+   }
   },
   "/environment": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "EnvVarCreateDto"
+   }
   },
   "/defect": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "DefectCreateDto"
+   }
   },
   "/defect/{id}/issue": {
-   "post": {},
+   "post": {
+    "requestBody": "DefectIssueLinkDto"
+   },
    "delete": {}
   },
   "/defect/{id}/createissue": {
-   "post": {}
+   "post": {
+    "requestBody": "IssueToCreateDto"
+   }
   },
   "/defect/matcher": {
-   "post": {}
+   "post": {
+    "requestBody": "DefectMatcherCreateDto"
+   }
   },
   "/defect/bulk/reopen": {
-   "post": {}
+   "post": {
+    "requestBody": "DefectBulkDto"
+   }
   },
   "/defect/bulk/remove": {
-   "post": {}
+   "post": {
+    "requestBody": "DefectBulkDto"
+   }
   },
   "/defect/bulk/close": {
-   "post": {}
+   "post": {
+    "requestBody": "DefectBulkDto"
+   }
   },
   "/dashboard": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "DashboardCreateDto"
+   }
   },
   "/comment": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CommentCreateDto"
+   }
   },
   "/cleanup/scheduler/cleaner_schema_project": {
    "post": {}
@@ -624,290 +880,414 @@
    "post": {}
   },
   "/cleanup/launch": {
-   "post": {}
+   "post": {
+    "requestBody": "LaunchCleanupRequest"
+   }
   },
   "/cleanerschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CleanerSchemaCreateDto"
+   }
   },
   "/cfv": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CustomFieldValueCreateDto"
+   }
   },
   "/cfschema": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CustomFieldSchemaCreateDto"
+   }
   },
   "/cf": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CustomFieldCreateDto"
+   }
   },
   "/cf/merge": {
-   "post": {}
+   "post": {
+    "requestBody": "CustomFieldMergeDto"
+   }
   },
   "/categorymatcher": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CategoryMatcherCreateDto"
+   }
   },
   "/category": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "CategoryCreateDto"
+   }
   },
   "/accessgroup": {
    "get": {},
-   "post": {}
+   "post": {
+    "requestBody": "AccessGroupCreateDto"
+   }
   },
   "/accessgroup/{id}/user": {
    "get": {},
-   "post": {},
+   "post": {
+    "requestBody": "AccessGroupUsersAddDto"
+   },
    "delete": {}
   },
   "/accessgroup/{id}/project": {
    "get": {},
-   "post": {},
+   "post": {
+    "requestBody": "AccessGroupProjectsAddDto"
+   },
    "delete": {}
   },
   "/accessgroup/bulk/delete": {
-   "post": {}
+   "post": {
+    "requestBody": "AccessGroupBulkDto"
+   }
   },
   "/workflowschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "WorkflowSchemaPatchDto"
+   }
   },
   "/workflow/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "WorkflowPatchDto"
+   }
   },
   "/widget/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "WidgetPatchDto"
+   }
   },
   "/tree/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TreePatchDto"
+   }
   },
   "/testresult/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestResultPatchDto"
+   }
   },
   "/testresult/attachment/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestResultAttachmentPatchDto"
+   }
   },
   "/testplan/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestPlanPatchDto"
+   }
   },
   "/testlayerschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestLayerSchemaPatchDto"
+   }
   },
   "/testlayer/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestLayerPatchDto"
+   }
   },
   "/testkeyschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestKeySchemaPatchDto"
+   }
   },
   "/testfixtureresult/attachment/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestFixtureResultAttachmentPatchDto"
+   }
   },
   "/testcaseupdateschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestCaseUpdateSchemaPatchDto"
+   }
   },
   "/testcase/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestCasePatchDto"
+   }
   },
   "/testcase/attachment/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestCaseAttachmentPatchDto"
+   }
   },
   "/tag/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "TestTagPatchDto"
+   }
   },
   "/status/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "StatusPatchDto"
+   }
   },
   "/roleschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "RoleSchemaPatchDto"
+   }
   },
   "/role/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "RolePatchDto"
+   }
   },
   "/projectsettings/launchlivedoc": {
    "get": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "LaunchLiveDocConfigDto"
+   }
   },
   "/projectsettings/launchclose": {
    "get": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "LaunchCloseConfigDto"
+   }
   },
   "/projectproperty/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "ProjectPropertyPatchDto"
+   }
   },
   "/project/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "ProjectPatchDto"
+   }
   },
   "/permissionset/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "PermissionSetPatchDto"
+   }
   },
   "/member/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "MemberPatchDto"
+   }
   },
   "/launch/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "LaunchPatchDto"
+   }
   },
   "/launch/tag/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "LaunchTagPatchDto"
+   }
   },
   "/job/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "JobPatchDto"
+   }
   },
   "/issueschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "IssueSchemaPatchDto"
+   }
   },
   "/issue/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "IssuePatchDto"
+   }
   },
   "/integration/{integrationId}/project/{projectId}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "ProjectIntegrationPatchDto"
+   }
   },
   "/integration/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "IntegrationPatchDto"
+   }
   },
   "/integration/webhook/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "IntegrationWebhookPatchDto"
+   }
   },
   "/integration/export/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "IntegrationExportPatchDto"
+   }
   },
   "/globalsettings/projectcreate": {
-   "patch": {}
+   "patch": {
+    "requestBody": "GlobalSettingsProjectCreatePatchDto"
+   }
   },
   "/filter/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "FilterPatchDto"
+   }
   },
   "/evv/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "EnvVarValuePatchDto"
+   }
   },
   "/evschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "EnvVarSchemaPatchDto"
+   }
   },
   "/environment/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "EnvVarPatchDto"
+   }
   },
   "/ev/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "EnvVarPatchDto"
+   }
   },
   "/defect/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "DefectPatchDto"
+   }
   },
   "/defect/matcher/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "DefectMatcherPatchDto"
+   }
   },
   "/dashboard/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "DashboardPatchDto"
+   }
   },
   "/comment/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CommentPatchDto"
+   }
   },
   "/cleanerschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CleanerSchemaPatchDto"
+   }
   },
   "/cfv/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CustomFieldValuePatchDto"
+   }
   },
   "/cfschema/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CustomFieldSchemaPatchDto"
+   }
   },
   "/cf/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CustomFieldPatchDto"
+   }
   },
   "/categorymatcher/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CategoryMatcherPatchDto"
+   }
   },
   "/category/{id}": {
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "CategoryPatchDto"
+   }
   },
   "/accessgroup/{id}": {
    "get": {},
    "delete": {},
-   "patch": {}
+   "patch": {
+    "requestBody": "AccessGroupPatchDto"
+   }
   },
   "/workflow/suggest": {
    "get": {}
@@ -1331,6 +1711,61 @@
  },
  "components": {
   "schemas": {
+   "AttachmentRow": {
+    "required": [
+     "entity"
+    ],
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "contentLength": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "contentType": {
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     }
+    },
+    "discriminator": {
+     "propertyName": "entity"
+    }
+   },
+   "CustomFieldDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "createdDate": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "lastModifiedDate": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "createdBy": {
+      "type": "string"
+     },
+     "lastModifiedBy": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
    "CustomFieldValueDto": {
     "type": "object",
     "properties": {
@@ -1347,74 +1782,279 @@
     },
     "description": ""
    },
-   "TestCaseTreeSelectionDto": {
+   "ExternalLinkDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
+   "IssueDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "integrationId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "closed": {
+      "type": "boolean"
+     }
+    },
+    "description": ""
+   },
+   "LaunchCreateDto": {
     "required": [
+     "name",
      "projectId"
     ],
     "type": "object",
     "properties": {
-     "inverted": {
-      "type": "boolean"
-     },
-     "groupsInclude": {
-      "uniqueItems": true,
-      "type": "array",
-      "items": {
-       "type": "array",
-       "items": {
-        "type": "integer",
-        "format": "int64"
-       }
-      }
-     },
-     "groupsExclude": {
-      "uniqueItems": true,
-      "type": "array",
-      "items": {
-       "type": "array",
-       "items": {
-        "type": "integer",
-        "format": "int64"
-       }
-      }
-     },
-     "leafsInclude": {
-      "uniqueItems": true,
-      "type": "array",
-      "items": {
-       "type": "integer",
-       "format": "int64"
-      }
-     },
-     "leafsExclude": {
-      "uniqueItems": true,
-      "type": "array",
-      "items": {
-       "type": "integer",
-       "format": "int64"
-      }
-     },
-     "path": {
-      "type": "array",
-      "items": {
-       "type": "integer",
-       "format": "int64"
-      }
-     },
      "projectId": {
       "type": "integer",
       "format": "int64"
      },
-     "treeId": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "filterId": {
-      "type": "integer",
-      "format": "int64"
-     },
-     "search": {
+     "name": {
       "type": "string"
+     },
+     "external": {
+      "type": "boolean"
+     },
+     "autoclose": {
+      "type": "boolean"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LaunchTagDto"
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "issues": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/IssueDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "LaunchPatchDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "external": {
+      "type": "boolean"
+     },
+     "autoclose": {
+      "type": "boolean"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LaunchTagDto"
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "issues": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/IssueDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "LaunchTagDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
+   "MemberDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "role": {
+      "$ref": "#/components/schemas/RoleDto"
+     }
+    },
+    "description": ""
+   },
+   "RoleDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "createdDate": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "lastModifiedDate": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "createdBy": {
+      "type": "string"
+     },
+     "lastModifiedBy": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseAttachmentRowDto": {
+    "type": "object",
+    "properties": {
+     "missed": {
+      "type": "boolean"
+     }
+    },
+    "description": "",
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/AttachmentRow"
+     }
+    ]
+   },
+   "TestCaseBulkCfvDto": {
+    "required": [
+     "cfv",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "cfv": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomFieldValueDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkCloneDto": {
+    "required": [
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "toProjectId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "statusId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "workflowId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "nameSuffix": {
+      "type": "string"
+     },
+     "ignoreAttachments": {
+      "type": "boolean"
+     },
+     "ignoreCfv": {
+      "type": "boolean"
+     },
+     "ignoreIssueLinks": {
+      "type": "boolean"
+     },
+     "ignoreLinks": {
+      "type": "boolean"
+     },
+     "ignoreMembers": {
+      "type": "boolean"
+     },
+     "ignoreParameters": {
+      "type": "boolean"
+     },
+     "ignoreRelations": {
+      "type": "boolean"
+     },
+     "ignoreScenario": {
+      "type": "boolean"
+     },
+     "ignoreTags": {
+      "type": "boolean"
+     },
+     "ignoreTestKeys": {
+      "type": "boolean"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkDto": {
+    "required": [
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
      }
     },
     "description": ""
@@ -1434,26 +2074,6 @@
       "items": {
        "type": "integer",
        "format": "int64"
-      }
-     }
-    },
-    "description": ""
-   },
-   "TestCaseBulkTagDto": {
-    "required": [
-     "selection",
-     "tags"
-    ],
-    "type": "object",
-    "properties": {
-     "selection": {
-      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
-     },
-     "tags": {
-      "uniqueItems": true,
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/TestTagDto"
       }
      }
     },
@@ -1479,9 +2099,9 @@
     },
     "description": ""
    },
-   "TestCaseBulkCfvDto": {
+   "TestCaseBulkIssueDto": {
     "required": [
-     "cfv",
+     "issues",
      "selection"
     ],
     "type": "object",
@@ -1489,22 +2109,265 @@
      "selection": {
       "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
      },
-     "cfv": {
+     "issues": {
       "uniqueItems": true,
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/CustomFieldValueDto"
+       "$ref": "#/components/schemas/IssueDto"
       }
      }
     },
     "description": ""
    },
-   "TestResultPatchDto": {
+   "TestCaseBulkLayerDto": {
     "required": [
-     "name"
+     "selection"
     ],
     "type": "object",
     "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "layerId": {
+      "type": "integer",
+      "format": "int64"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkMemberDto": {
+    "required": [
+     "members",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "members": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MemberDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkMuteDto": {
+    "required": [
+     "mute",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "mute": {
+      "$ref": "#/components/schemas/MuteDto"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkProjectChangeDto": {
+    "required": [
+     "selection",
+     "toProjectId"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "toProjectId": {
+      "type": "integer",
+      "format": "int64"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkRunExistingLaunchDto": {
+    "required": [
+     "launchId",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "launchId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "envVarValueSets": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentSetDto"
+      }
+     },
+     "jobsMapping": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/JobMapping"
+      }
+     },
+     "jobsParams": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/JobParameterDto"
+      }
+     },
+     "assignees": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkRunNewLaunchDto": {
+    "required": [
+     "launchName",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "launchName": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+     },
+     "tags": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LaunchTagDto"
+      }
+     },
+     "links": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "issues": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/IssueDto"
+      }
+     },
+     "envVarValueSets": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentSetDto"
+      }
+     },
+     "jobsMapping": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/JobMapping"
+      }
+     },
+     "jobsParams": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/JobParameterDto"
+      }
+     },
+     "assignees": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkStatusDto": {
+    "required": [
+     "selection",
+     "statusId",
+     "workflowId"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "workflowId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "statusId": {
+      "type": "integer",
+      "format": "int64"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkTagDto": {
+    "required": [
+     "selection",
+     "tags"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "tags": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestTagDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkTestPlanCreateDto": {
+    "required": [
+     "selection",
+     "testPlanName"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "testPlanName": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+     },
+     "tree": {
+      "$ref": "#/components/schemas/IdAndNameOnlyDto"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseCreateDto": {
+    "required": [
+     "name",
+     "projectId"
+    ],
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "integer",
+      "format": "int64"
+     },
      "name": {
       "type": "string"
      },
@@ -1520,12 +2383,29 @@
      "expectedResult": {
       "type": "string"
      },
+     "deleted": {
+      "type": "boolean"
+     },
+     "automated": {
+      "type": "boolean"
+     },
+     "external": {
+      "type": "boolean"
+     },
      "testLayerId": {
       "type": "integer",
       "format": "int64"
      },
+     "statusId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "workflowId": {
+      "type": "integer",
+      "format": "int64"
+     },
      "scenario": {
-      "$ref": "#/components/schemas/TestResultScenarioDto"
+      "$ref": "#/components/schemas/TestCaseScenarioDto"
      },
      "tags": {
       "type": "array",
@@ -1618,6 +2498,571 @@
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/MemberDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseScenarioDto": {
+    "type": "object",
+    "properties": {
+     "testResultId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestCaseAttachmentRowDto"
+      }
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestCaseScenarioStepDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseScenarioStepDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "keyword": {
+      "type": "string"
+     },
+     "expectedResult": {
+      "type": "string"
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestCaseAttachmentRowDto"
+      }
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestCaseScenarioStepDto"
+      }
+     },
+     "leaf": {
+      "type": "boolean",
+      "readOnly": true
+     },
+     "stepsCount": {
+      "type": "integer",
+      "format": "int64",
+      "readOnly": true
+     },
+     "hasContent": {
+      "type": "boolean",
+      "readOnly": true
+     }
+    },
+    "description": ""
+   },
+   "TestCaseTreeSelectionDto": {
+    "required": [
+     "projectId"
+    ],
+    "type": "object",
+    "properties": {
+     "inverted": {
+      "type": "boolean"
+     },
+     "groupsInclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "format": "int64"
+       }
+      }
+     },
+     "groupsExclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "format": "int64"
+       }
+      }
+     },
+     "leafsInclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "leafsExclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "path": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "projectId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "treeId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "filterId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "search": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
+   "TestFixtureResultAttachmentRowDto": {
+    "type": "object",
+    "properties": {
+     "missed": {
+      "type": "boolean"
+     }
+    },
+    "description": "",
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/AttachmentRow"
+     }
+    ]
+   },
+   "TestPlanCreateDto": {
+    "required": [
+     "name",
+     "projectId"
+    ],
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "treeId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+     },
+     "baseRql": {
+      "maxLength": 1000,
+      "minLength": 0,
+      "type": "string"
+     },
+     "treeSelection": {
+      "$ref": "#/components/schemas/TreeSelectionDto"
+     }
+    },
+    "description": ""
+   },
+   "TestPlanPatchDto": {
+    "type": "object",
+    "properties": {
+     "treeId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "baseRql": {
+      "type": "string"
+     },
+     "treeSelection": {
+      "$ref": "#/components/schemas/TreeSelectionDto"
+     }
+    },
+    "description": ""
+   },
+   "TestResultAttachmentRowDto": {
+    "type": "object",
+    "properties": {
+     "missed": {
+      "type": "boolean"
+     }
+    },
+    "description": "",
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/AttachmentRow"
+     }
+    ]
+   },
+   "TestResultCreateDto": {
+    "required": [
+     "launchId",
+     "name",
+     "status"
+    ],
+    "type": "object",
+    "properties": {
+     "launchId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "testCaseId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "fullName": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/TestStatus"
+     },
+     "message": {
+      "type": "string"
+     },
+     "trace": {
+      "type": "string"
+     },
+     "start": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "stop": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "duration": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "description": {
+      "type": "string"
+     },
+     "precondition": {
+      "type": "string"
+     },
+     "expectedResult": {
+      "type": "string"
+     },
+     "manual": {
+      "type": "boolean"
+     },
+     "external": {
+      "type": "boolean"
+     },
+     "testLayerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/TestResultScenarioDto"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestTagDto"
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "customFields": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomFieldValueDto"
+      }
+     },
+     "members": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MemberDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestResultParameterDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     },
+     "hidden": {
+      "type": "boolean"
+     },
+     "excluded": {
+      "type": "boolean"
+     }
+    },
+    "description": ""
+   },
+   "TestResultPatchDto": {
+    "required": [
+     "name"
+    ],
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "fullName": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "precondition": {
+      "type": "string"
+     },
+     "expectedResult": {
+      "type": "string"
+     },
+     "testLayerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/TestResultScenarioDto"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestTagDto"
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "customFields": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomFieldValueDto"
+      }
+     },
+     "members": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MemberDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestResultScenarioDto": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestResultScenarioStepDto"
+      }
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/TestCaseAttachmentRowDto"
+        },
+        {
+         "$ref": "#/components/schemas/TestFixtureResultAttachmentRowDto"
+        },
+        {
+         "$ref": "#/components/schemas/TestResultAttachmentRowDto"
+        }
+       ]
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestResultScenarioStepDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "keyword": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/TestStatus"
+     },
+     "expectedResult": {
+      "type": "string"
+     },
+     "start": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "stop": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "duration": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "message": {
+      "type": "string"
+     },
+     "trace": {
+      "type": "string"
+     },
+     "parameters": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestResultParameterDto"
+      }
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestResultScenarioStepDto"
+      }
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/TestCaseAttachmentRowDto"
+        },
+        {
+         "$ref": "#/components/schemas/TestFixtureResultAttachmentRowDto"
+        },
+        {
+         "$ref": "#/components/schemas/TestResultAttachmentRowDto"
+        }
+       ]
+      }
+     },
+     "stepsCount": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "attachmentsCount": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "leaf": {
+      "type": "boolean"
+     },
+     "expandable": {
+      "type": "boolean"
+     },
+     "showMessage": {
+      "type": "boolean"
+     }
+    },
+    "description": ""
+   },
+   "TestStatus": {
+    "type": "string",
+    "description": "",
+    "enum": [
+     "failed",
+     "broken",
+     "passed",
+     "skipped",
+     "unknown"
+    ]
+   },
+   "TestTagDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
+   "TreeSelectionDto": {
+    "type": "object",
+    "properties": {
+     "inverted": {
+      "type": "boolean"
+     },
+     "groupsInclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "format": "int64"
+       }
+      }
+     },
+     "groupsExclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "format": "int64"
+       }
+      }
+     },
+     "leafsInclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "leafsExclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "path": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
       }
      }
     },

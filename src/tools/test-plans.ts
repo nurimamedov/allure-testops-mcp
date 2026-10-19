@@ -2,9 +2,17 @@ import type { AllureApiClient } from "../client.js";
 import * as api from "../api/test-plans.js";
 import type { ToolBundle } from "./types.js";
 import {
+  CREATE_TEST_PLAN,
+  UPDATE_TEST_PLAN,
+  assertHasFields,
+  assertValidDto,
+  collectDtoBody,
+  dtoInputSchema,
+  dtoRequiredSummary,
+} from "./dto-input.js";
+import {
   asObject,
   ensureProjectIdInPayload,
-  getObjectPayload,
   getOptionalString,
   getRequiredId,
   pickPagination,
@@ -45,24 +53,15 @@ export function createTestPlanTools(
     {
       name: "create_test_plan",
       description:
-        "Create a new test plan. payload.projectId defaults to ALLURE_PROJECT_ID env when omitted.",
-      inputSchema: {
-        type: "object" as const,
-        properties: { payload: { type: "object", additionalProperties: true } },
-        required: ["payload"],
-      },
+        "Create a new test plan (POST /testplan, TestPlanCreateDto). Pass DTO fields as arguments. " +
+        dtoRequiredSummary(CREATE_TEST_PLAN) +
+        " Unknown fields and wrong types are rejected before any request.",
+      inputSchema: dtoInputSchema(CREATE_TEST_PLAN),
     },
     {
       name: "update_test_plan",
-      description: "Update an existing test plan.",
-      inputSchema: {
-        type: "object" as const,
-        properties: {
-          id: { type: "number" },
-          payload: { type: "object", additionalProperties: true },
-        },
-        required: ["id", "payload"],
-      },
+      description: "Update an existing test plan (PATCH /testplan/{id}, TestPlanPatchDto). Send only the fields that change.",
+      inputSchema: dtoInputSchema(UPDATE_TEST_PLAN),
     },
     {
       name: "delete_test_plan",
@@ -102,12 +101,18 @@ export function createTestPlanTools(
     },
     create_test_plan: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      const payload = ensureProjectIdInPayload(getObjectPayload(args), client);
-      return api.createTestPlan(client, payload);
+      const body = ensureProjectIdInPayload(collectDtoBody(args, CREATE_TEST_PLAN, "POST", "/api/testplan"), client);
+      assertValidDto(CREATE_TEST_PLAN.dto, body, "POST", "/api/testplan");
+      return api.createTestPlan(client, body);
     },
     update_test_plan: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.updateTestPlan(client, getRequiredId(args), getObjectPayload(args));
+      const id = getRequiredId(args);
+      const path = `/api/testplan/${id}`;
+      const body = collectDtoBody(args, UPDATE_TEST_PLAN, "PATCH", path);
+      assertHasFields(UPDATE_TEST_PLAN.dto, body, "PATCH", path);
+      assertValidDto(UPDATE_TEST_PLAN.dto, body, "PATCH", path);
+      return api.updateTestPlan(client, id, body);
     },
     delete_test_plan: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

@@ -3,6 +3,17 @@ import * as api from "../api/test-results.js";
 import type { ToolBundle } from "./types.js";
 import { resolveLayerId, setTestResultLayer } from "./safe-writes.js";
 import { AQL_EXAMPLES, AQL_SYNTAX } from "./aql.js";
+import { noteAudit } from "../audit.js";
+import {
+  CREATE_TEST_RESULT,
+  UPDATE_TEST_RESULT,
+  assertHasFields,
+  assertValidDto,
+  collectDtoBody,
+  dtoInputSchema,
+  dtoRequiredSummary,
+  dtoValidationError,
+} from "./dto-input.js";
 import {
   asObject,
   getObjectPayload,
@@ -64,24 +75,19 @@ export function createTestResultTools(
     },
     {
       name: "create_test_result",
-      description: "Create a new test result.",
-      inputSchema: {
-        type: "object" as const,
-        properties: { payload: { type: "object", additionalProperties: true } },
-        required: ["payload"],
-      },
+      description:
+        "Create a new test result (POST /testresult, TestResultCreateDto). Pass DTO fields as arguments. " +
+        dtoRequiredSummary(CREATE_TEST_RESULT) +
+        " Unknown fields and wrong types are rejected before any request.",
+      inputSchema: dtoInputSchema(CREATE_TEST_RESULT),
     },
     {
       name: "update_test_result",
-      description: "Update an existing test result. The server requires \"name\" in every PATCH (TestResultPatchDto); send the current name. For layer changes prefer set_test_result_layer.",
-      inputSchema: {
-        type: "object" as const,
-        properties: {
-          id: { type: "number" },
-          payload: { type: "object", additionalProperties: true },
-        },
-        required: ["id", "payload"],
-      },
+      description:
+        "Update an existing test result (PATCH /testresult/{id}, TestResultPatchDto). Send only the fields that change. " +
+        "\"name\" is required by the server in every PATCH: pass it to rename, or omit it and the current name is read and sent unchanged " +
+        "(the audit log records which). Status is not patchable here; use resolve_test_result. For layer changes prefer set_test_result_layer.",
+      inputSchema: dtoInputSchema(UPDATE_TEST_RESULT),
     },
     {
       name: "set_test_result_layer",
@@ -160,11 +166,29 @@ export function createTestResultTools(
     },
     create_test_result: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.createTestResult(client, getObjectPayload(args));
+      const body = collectDtoBody(args, CREATE_TEST_RESULT, "POST", "/api/testresult");
+      assertValidDto(CREATE_TEST_RESULT.dto, body, "POST", "/api/testresult");
+      return api.createTestResult(client, body);
     },
     update_test_result: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.updateTestResult(client, getRequiredId(args), getObjectPayload(args));
+      const id = getRequiredId(args);
+      const path = `/api/testresult/${id}`;
+      const body = collectDtoBody(args, UPDATE_TEST_RESULT, "PATCH", path);
+      assertHasFields(UPDATE_TEST_RESULT.dto, body, "PATCH", path);
+      if (body.name === undefined) {
+        // TestResultPatchDto.name is required; keep the current name instead of making the caller look it up.
+        const current = (await api.getTestResult(client, id)) as { name?: unknown } | undefined;
+        if (typeof current?.name !== "string" || current.name.length === 0) {
+          throw dtoValidationError(UPDATE_TEST_RESULT.dto, "PATCH", path, ["name: required, and the current test result has no name to keep"]);
+        }
+        body.name = current.name;
+        noteAudit({ nameSource: "current" });
+      } else {
+        noteAudit({ nameSource: "argument" });
+      }
+      assertValidDto(UPDATE_TEST_RESULT.dto, body, "PATCH", path);
+      return api.updateTestResult(client, id, body);
     },
     set_test_result_layer: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

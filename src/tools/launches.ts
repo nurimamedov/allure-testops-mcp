@@ -4,10 +4,19 @@ import type { ToolBundle } from "./types.js";
 import { AQL_EXAMPLES, AQL_SYNTAX } from "./aql.js";
 import { mapLimit } from "./safe-writes.js";
 import {
+  CREATE_LAUNCH,
+  UPDATE_LAUNCH,
+  assertHasFields,
+  assertValidDto,
+  collectDtoBody,
+  dtoInputSchema,
+  dtoRequiredSummary,
+} from "./dto-input.js";
+import {
   asObject,
+  ensureProjectIdInPayload,
   getOptionalBoolean,
   getOptionalStringArray,
-  ensureProjectIdInPayload,
   getObjectPayload,
   getOptionalNumber,
   getOptionalString,
@@ -75,24 +84,16 @@ export function createLaunchTools(
     {
       name: "create_launch",
       description:
-        "Create a new launch. payload.projectId defaults to ALLURE_PROJECT_ID env when omitted.",
-      inputSchema: {
-        type: "object" as const,
-        properties: { payload: { type: "object", additionalProperties: true } },
-        required: ["payload"],
-      },
+        "Create a new launch (POST /launch, LaunchCreateDto). Pass DTO fields as arguments. " +
+        dtoRequiredSummary(CREATE_LAUNCH) +
+        " Unknown fields and wrong types are rejected before any request.",
+      inputSchema: dtoInputSchema(CREATE_LAUNCH),
     },
     {
       name: "update_launch",
-      description: "Update an existing launch.",
-      inputSchema: {
-        type: "object" as const,
-        properties: {
-          id: { type: "number" },
-          payload: { type: "object", additionalProperties: true },
-        },
-        required: ["id", "payload"],
-      },
+      description:
+        "Update an existing launch (PATCH /launch/{id}, LaunchPatchDto). Send only the fields that change; tags, links and issues replace the whole list.",
+      inputSchema: dtoInputSchema(UPDATE_LAUNCH),
     },
     {
       name: "delete_launch",
@@ -201,12 +202,18 @@ export function createLaunchTools(
     },
     create_launch: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      const payload = ensureProjectIdInPayload(getObjectPayload(args), client);
-      return api.createLaunch(client, payload);
+      const body = ensureProjectIdInPayload(collectDtoBody(args, CREATE_LAUNCH, "POST", "/api/launch"), client);
+      assertValidDto(CREATE_LAUNCH.dto, body, "POST", "/api/launch");
+      return api.createLaunch(client, body);
     },
     update_launch: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.updateLaunch(client, getRequiredId(args), getObjectPayload(args));
+      const id = getRequiredId(args);
+      const path = `/api/launch/${id}`;
+      const body = collectDtoBody(args, UPDATE_LAUNCH, "PATCH", path);
+      assertHasFields(UPDATE_LAUNCH.dto, body, "PATCH", path);
+      assertValidDto(UPDATE_LAUNCH.dto, body, "PATCH", path);
+      return api.updateLaunch(client, id, body);
     },
     delete_launch: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

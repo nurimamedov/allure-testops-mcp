@@ -36,8 +36,8 @@ describe("createTestPlanTools", () => {
     const bundle = createTestPlanTools(client as never);
 
     expectRequiredFields(bundle.tools, "get_test_plan", ["id"]);
-    expectRequiredFields(bundle.tools, "create_test_plan", ["payload"]);
-    expectRequiredFields(bundle.tools, "update_test_plan", ["id", "payload"]);
+    expectRequiredFields(bundle.tools, "create_test_plan", []);
+    expectRequiredFields(bundle.tools, "update_test_plan", ["id"]);
     expectRequiredFields(bundle.tools, "delete_test_plan", ["id"]);
     expectRequiredFields(bundle.tools, "run_test_plan", ["id"]);
     expectSchemaProperty(bundle.tools, "list_test_plans", "projectId");
@@ -79,7 +79,7 @@ describe("createTestPlanTools", () => {
   it("update_test_plan requires payload object", async () => {
     const bundle = createTestPlanTools(client as never);
     await expect(bundle.handlers.update_test_plan({ id: 4, payload: "bad" })).rejects.toThrow(
-      '"payload" must be an object.',
+      "payload: expected object",
     );
   });
 

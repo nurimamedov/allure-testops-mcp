@@ -1,8 +1,16 @@
 import { TokenManager } from "./auth.js";
+import { recordHttpWrite } from "./audit.js";
 import { AllureApiError, classifyHttpError } from "./errors.js";
 
 type QueryValue = string | number | boolean | Array<string | number | boolean>;
 type QueryParams = Record<string, QueryValue | undefined | null>;
+
+export interface DownloadResult {
+  contentType: string | null;
+  declaredLength: number | undefined;
+  bytes: Uint8Array;
+  truncated: boolean;
+}
 
 export interface AllureApiClientOptions {
   baseUrl: string;
@@ -51,16 +59,86 @@ export class AllureApiClient {
     return this.request<T>("DELETE", path, undefined, query);
   }
 
+  /**
+   * GET a binary/text body without buffering it whole: reads at most maxBytes (0 = headers only) and cancels the rest.
+   * Never parses JSON; callers decide whether the bytes are safe to show.
+   */
+  async download(path: string, query: QueryParams | undefined, maxBytes: number): Promise<DownloadResult> {
+    const response = await this.send("GET", path, undefined, query);
+    const contentType = response.headers.get("content-type");
+    const lengthHeader = response.headers.get("content-length");
+    const declaredLength = lengthHeader !== null && lengthHeader !== "" ? Number(lengthHeader) : undefined;
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+    let truncated = false;
+    const reader = response.body?.getReader();
+    if (reader) {
+      try {
+        for (;;) {
+          if (received >= maxBytes) {
+            // Budget used up: one more read tells whether anything was left behind.
+            truncated = maxBytes > 0 && !(await reader.read()).done;
+            break;
+          }
+          const { done, value } = await reader.read();
+          if (done) break;
+          const room = maxBytes - received;
+          if (value.length > room) {
+            chunks.push(value.subarray(0, room));
+            received += room;
+            truncated = true;
+            break;
+          }
+          chunks.push(value);
+          received += value.length;
+        }
+      } finally {
+        await reader.cancel().catch(() => undefined);
+      }
+    }
+    const bytes = new Uint8Array(received);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return { contentType, declaredLength: Number.isNaN(declaredLength) ? undefined : declaredLength, bytes, truncated };
+  }
+
   private async request<T>(
     method: string,
     path: string,
     body?: unknown,
     query?: QueryParams,
   ): Promise<T> {
+    const response = await this.send(method, path, body, query);
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      return (await response.json()) as T;
+    }
+
+    throw new AllureApiError({
+      kind: "unsupported_endpoint",
+      method,
+      path,
+      status: response.status,
+      message: `returned non-JSON content (${contentType})`,
+      hint: "Check ALLURE_API_PREFIX (this instance serves the API under /api/rs).",
+    });
+  }
+
+  /** Sends one request with re-auth on 401 and GET retries; returns the OK response or throws a classified error. */
+  private async send(method: string, path: string, body: unknown, query: QueryParams | undefined): Promise<Response> {
     let accessToken = await this.tokenManager.getAccessToken();
     const url = this.buildUrl(path, query);
     const retries = method === "GET" ? this.maxGetRetries : 0;
     let reauthenticated = false;
+    const audit = method === "GET" ? undefined : recordHttpWrite({ method, path, ...(query ? { query } : {}), body });
 
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       let response: Response;
@@ -99,26 +177,12 @@ export class AllureApiClient {
           await this.wait(300 * (attempt + 1));
           continue;
         }
+        if (audit) audit.status = response.status;
         throw classifyHttpError(method, path, response.status, text);
       }
 
-      if (response.status === 204) {
-        return undefined as T;
-      }
-
-      const contentType = response.headers.get("content-type") ?? "";
-      if (contentType.includes("application/json")) {
-        return (await response.json()) as T;
-      }
-
-      throw new AllureApiError({
-        kind: "unsupported_endpoint",
-        method,
-        path,
-        status: response.status,
-        message: `returned non-JSON content (${contentType})`,
-        hint: "Check ALLURE_API_PREFIX (this instance serves the API under /api/rs).",
-      });
+      if (audit) audit.status = response.status;
+      return response;
     }
 
     throw new Error(`Allure API ${method} ${path} failed after retries.`);

@@ -14,8 +14,21 @@ Production-ready MCP server for Allure TestOps focused on test cases, launches, 
 
 - Test cases: list, search, get, create, update, delete, restore, overview, history, scenario, tags, issues, custom fields
 - Launches: list, search, get, create, update, delete, close, reopen, statistics, progress, add test cases/plans
-- Test results: list, search, get, create, update, history, assign, resolve
+- Test results: list, search, get, create, update, history, assign, resolve, attachments (list, text preview)
 - Test plans: list, get, create, update, delete, run
+- Write audit: `list_recent_writes`
+
+## Typed Writes and Audit Log
+
+- `create_*` / `update_*` for test cases, launches, test results and test plans take the instance DTO fields as
+  top-level arguments. Their input schemas are generated from `spec/allure-openapi.json`
+  (`npm run spec:refresh`, then `npm run schemas:generate`); unknown fields, wrong types and missing required fields
+  are rejected before any request. The legacy `payload` object is still accepted (top-level fields win).
+- `update_test_result`: the server requires `name` in every PATCH; when omitted, the current name is read and sent unchanged.
+- Every non-read tool call appends one JSONL line to `~/.local/state/allure-testops-mcp/writes.jsonl`
+  (override: `ALLURE_MCP_AUDIT_LOG`; honours `XDG_STATE_HOME`): tool, ids, the HTTP write requests with secrets masked,
+  outcome (`ok` or error kind) and the before/after snapshot of verified writes. Read it with `list_recent_writes`.
+- Attachments are read-only: metadata always, text content as a preview capped at 64 KB, binary content never.
 
 ## User Usage Docs
 
@@ -64,6 +77,8 @@ ALLURE_TOKEN=your-api-token
 - `ALLURE_TESTOPS_URL` required
 - `ALLURE_TOKEN` required
 - `ALLURE_PROJECT_ID` optional
+- `ALLURE_API_PREFIX` optional (default `/api`; some instances serve the API under `/api/rs`)
+- `ALLURE_MCP_AUDIT_LOG` optional path of the write audit log
 
 If `ALLURE_PROJECT_ID` is not set, tools that require project scope must receive:
 - `projectId`, or

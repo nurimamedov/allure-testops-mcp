@@ -39,8 +39,8 @@ describe("createTestResultTools", () => {
 
     expectRequiredFields(bundle.tools, "list_test_results", ["launchId"]);
     expectRequiredFields(bundle.tools, "search_test_results", ["rql"]);
-    expectRequiredFields(bundle.tools, "create_test_result", ["payload"]);
-    expectRequiredFields(bundle.tools, "update_test_result", ["id", "payload"]);
+    expectRequiredFields(bundle.tools, "create_test_result", []);
+    expectRequiredFields(bundle.tools, "update_test_result", ["id"]);
     expectRequiredFields(bundle.tools, "assign_test_result", ["id", "payload"]);
     expectRequiredFields(bundle.tools, "resolve_test_result", ["id", "payload"]);
     expectSchemaProperty(bundle.tools, "search_test_results", "projectId");
@@ -93,10 +93,10 @@ describe("createTestResultTools", () => {
 
     await expect(bundle.handlers.get_test_result({})).rejects.toThrow('"id" must be a number.');
     await expect(bundle.handlers.create_test_result({ payload: [] })).rejects.toThrow(
-      '"payload" must be an object.',
+      "payload: expected object",
     );
     await expect(bundle.handlers.update_test_result({ id: 1, payload: [] })).rejects.toThrow(
-      '"payload" must be an object.',
+      "payload: expected object",
     );
   });
 

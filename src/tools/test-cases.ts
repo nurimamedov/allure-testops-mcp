@@ -13,10 +13,18 @@ import {
   writeCustomFieldsVerified,
 } from "./safe-writes.js";
 import {
+  CREATE_TEST_CASE,
+  UPDATE_TEST_CASE,
+  assertHasFields,
+  assertValidDto,
+  collectDtoBody,
+  dtoInputSchema,
+  dtoRequiredSummary,
+} from "./dto-input.js";
+import {
   asObject,
   ensureProjectIdInPayload,
   getOptionalBoolean,
-  getObjectPayload,
   getOptionalNumber,
   getOptionalString,
   getOptionalStringArray,
@@ -224,31 +232,19 @@ export function createTestCaseTools(
     {
       name: "create_test_case",
       description:
-        "Create a new test case. payload.projectId defaults to ALLURE_PROJECT_ID env when omitted. payload.customFields supports values like { customField: { id }, id, name }.",
-      inputSchema: {
-        type: "object" as const,
-        properties: {
-          payload: { type: "object", additionalProperties: true },
-        },
-        required: ["payload"],
-      },
+        "Create a new test case (POST /testcase, TestCaseCreateDto). Pass DTO fields as arguments. " +
+        dtoRequiredSummary(CREATE_TEST_CASE) +
+        " Unknown fields and wrong types are rejected before any request.",
+      inputSchema: dtoInputSchema(CREATE_TEST_CASE),
     },
     {
       name: "update_test_case",
       description:
-        "Update an existing test case. " +
-        "WARNING: payload.customFields REPLACES all custom fields — any field not included will be removed. " +
+        "Update an existing test case (PATCH /testcase/{id}, TestCasePatchDto). Send only the fields that change. " +
+        "WARNING: customFields, tags, links and members REPLACE the whole list — anything not included is removed. " +
         "To update a single custom field safely, use set_test_case_custom_fields or " +
-        "bulk_set_test_case_custom_fields instead. " +
-        "payload.customFields supports values like { customField: { id }, id, name }.",
-      inputSchema: {
-        type: "object" as const,
-        properties: {
-          id: { type: "number" },
-          payload: { type: "object", additionalProperties: true },
-        },
-        required: ["id", "payload"],
-      },
+        "bulk_set_test_case_custom_fields instead; for layer/status prefer set_test_case_layer / set_test_case_status.",
+      inputSchema: dtoInputSchema(UPDATE_TEST_CASE),
     },
     {
       name: "delete_test_case",
@@ -655,12 +651,18 @@ export function createTestCaseTools(
     },
     create_test_case: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      const payload = ensureProjectIdInPayload(getObjectPayload(args), client);
-      return api.createTestCase(client, payload);
+      const body = ensureProjectIdInPayload(collectDtoBody(args, CREATE_TEST_CASE, "POST", "/api/testcase"), client);
+      assertValidDto(CREATE_TEST_CASE.dto, body, "POST", "/api/testcase");
+      return api.createTestCase(client, body);
     },
     update_test_case: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.updateTestCase(client, getRequiredId(args), getObjectPayload(args));
+      const id = getRequiredId(args);
+      const path = `/api/testcase/${id}`;
+      const body = collectDtoBody(args, UPDATE_TEST_CASE, "PATCH", path);
+      assertHasFields(UPDATE_TEST_CASE.dto, body, "PATCH", path);
+      assertValidDto(UPDATE_TEST_CASE.dto, body, "PATCH", path);
+      return api.updateTestCase(client, id, body);
     },
     delete_test_case: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

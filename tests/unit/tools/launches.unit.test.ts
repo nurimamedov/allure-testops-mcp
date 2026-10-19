@@ -42,8 +42,8 @@ describe("createLaunchTools", () => {
     const bundle = createLaunchTools(client as never);
 
     expectRequiredFields(bundle.tools, "search_launches", ["rql"]);
-    expectRequiredFields(bundle.tools, "create_launch", ["payload"]);
-    expectRequiredFields(bundle.tools, "update_launch", ["id", "payload"]);
+    expectRequiredFields(bundle.tools, "create_launch", []);
+    expectRequiredFields(bundle.tools, "update_launch", ["id"]);
     expectRequiredFields(bundle.tools, "add_test_cases_to_launch", ["id", "payload"]);
     expectSchemaProperty(bundle.tools, "list_launches", "projectId");
     expectSchemaProperty(bundle.tools, "list_launches", "projectName");
@@ -92,7 +92,7 @@ describe("createLaunchTools", () => {
   it("update_launch requires payload object", async () => {
     const bundle = createLaunchTools(client as never);
     await expect(bundle.handlers.update_launch({ id: 1, payload: [] })).rejects.toThrow(
-      '"payload" must be an object.',
+      "payload: expected object",
     );
   });
 

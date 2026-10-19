@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:integration": "vitest run",
     "spec:refresh": "node scripts/refresh-spec.mjs",
-    "test:contract": "vitest run tests/unit/contract.unit.test.ts"
+    "test:contract": "vitest run tests/unit/contract.unit.test.ts",
+    "schemas:generate": "node scripts/generate-dto-schemas.mjs"
   },
   "keywords": [
     "mcp",
