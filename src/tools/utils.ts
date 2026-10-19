@@ -181,3 +181,25 @@ export function pickPagination(args: ToolArgs): QueryParams {
     sort: getOptionalStringArray(args, "sort"),
   };
 }
+
+// Test case DTOs in lists carry description/precondition (≈5 KB each); lists default to an identity projection.
+export const DEFAULT_TEST_CASE_FIELDS = ["id", "name", "automated", "testLayer", "status", "tags", "deleted", "createdDate"];
+
+export function projectPage(page: unknown, fields: string[] | undefined, defaults: string[]): unknown {
+  const keep = fields ?? defaults;
+  if (keep.includes("*") || !page || typeof page !== "object") {
+    return page;
+  }
+  const record = page as Record<string, unknown>;
+  if (!Array.isArray(record.content)) {
+    return page;
+  }
+  return {
+    ...record,
+    content: record.content.map((item) =>
+      item && typeof item === "object"
+        ? Object.fromEntries(Object.entries(item as Record<string, unknown>).filter(([key]) => keep.includes(key)))
+        : item,
+    ),
+  };
+}

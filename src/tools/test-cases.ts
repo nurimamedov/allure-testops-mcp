@@ -19,6 +19,9 @@ import {
   getObjectPayload,
   getOptionalNumber,
   getOptionalString,
+  getOptionalStringArray,
+  DEFAULT_TEST_CASE_FIELDS,
+  projectPage,
   getRequiredId,
   getRequiredNumber,
   getRequiredString,
@@ -167,6 +170,11 @@ export function createTestCaseTools(
           },
           search: { type: "string" },
           filterId: { type: "number" },
+          fields: {
+            type: "array",
+            items: { type: "string" },
+            description: 'Fields per test case; default id, name, automated, testLayer, status, tags, deleted, createdDate. ["*"] = full DTO (≈5 KB each).',
+          },
           page: { type: "number" },
           size: { type: "number" },
           sort: { type: "array", items: { type: "string" } },
@@ -191,6 +199,11 @@ export function createTestCaseTools(
             type: "string",
             description:
               'AQL query, e.g. name ~= "login" and tag = "smoke". Plain ~ is auto-rewritten to ~=.',
+          },
+          fields: {
+            type: "array",
+            items: { type: "string" },
+            description: 'Fields per test case; default id, name, automated, testLayer, status, tags, deleted, createdDate. ["*"] = full DTO (≈5 KB each).',
           },
           page: { type: "number", description: "Page number (0-based)." },
           size: { type: "number", description: "Page size (default varies by server)." },
@@ -621,18 +634,20 @@ export function createTestCaseTools(
     list_test_cases: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
-      return api.listTestCases(client, projectId, {
+      const page = await api.listTestCases(client, projectId, {
         search: getOptionalString(args, "search"),
         filterId: getOptionalNumber(args, "filterId"),
         ...pickPagination(args),
       });
+      return projectPage(page, getOptionalStringArray(args, "fields"), DEFAULT_TEST_CASE_FIELDS);
     },
     search_test_cases: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
-      return api.searchTestCases(client, projectId, getRequiredString(args, "rql"), {
+      const page = await api.searchTestCases(client, projectId, getRequiredString(args, "rql"), {
         ...pickPagination(args),
       });
+      return projectPage(page, getOptionalStringArray(args, "fields"), DEFAULT_TEST_CASE_FIELDS);
     },
     get_test_case: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
@@ -797,9 +812,10 @@ export function createTestCaseTools(
         rql = `${rql} and ${additionalRql}`;
       }
 
-      return api.searchTestCases(client, projectId, rql, {
+      const page = await api.searchTestCases(client, projectId, rql, {
         ...pickPagination(args),
       });
+      return projectPage(page, getOptionalStringArray(args, "fields"), DEFAULT_TEST_CASE_FIELDS);
     },
   };
 

@@ -8,7 +8,7 @@ import { asObject, getOptionalBoolean, getOptionalNumber, getOptionalStringArray
 // Read-only aggregate tools: one call instead of dozens of get_* calls with 20 KB responses each.
 
 const INFRA_PATTERN =
-  /connect(ion)?\s*(to .* )?(refused|reset|timed out)|Read timed out|ConnectTimeout|SocketTimeout|UnknownHost|No route to host|Name or service not known|JDBCConnectionException|Connection is not available|\b50[234]\b|Service Unavailable|Bad Gateway|Gateway Time-?out/i;
+  /connect(ion)?\s*(to .* )?(refused|reset|timed out)|Read timed out|ConnectTimeout|SocketTimeout|UnknownHost|No route to host|Name or service not known|JDBCConnectionException|Connection is not available|KeeperErrorCode = ConnectionLoss|\b50[234]\b|Service Unavailable|Bad Gateway|Gateway Time-?out/i;
 const ENDPOINT = /Connect to ([\w.-]+:\d+)|([\w.-]+): Name or service not known/;
 
 type ResultRow = { id?: number; name?: string; status?: string | null; testCaseId?: number };
@@ -32,8 +32,24 @@ export function normalizeMessage(message: string | null | undefined): string {
     .slice(0, 300);
 }
 
+// Wrapper lines that only say "something below failed"; the cause is in another segment.
+const WRAPPER = /^(Operation failed after \d+ attempts|Multiple Failures \(\d+ failures?\)|org\.opentest4j\.MultipleFailuresError\b.*|Сравнение ответов .*\(\d+ failures?\)|\[CASE\d+[^\]]*\].*)$/i;
+
+/**
+ * Picks the segment that explains the failure: an infrastructure signature if present, otherwise the first
+ * non-wrapper segment. "Operation failed after 3 attempts | Connect to h:16180 timed out" → the connect timeout.
+ */
+export function rootCause(normalized: string): string {
+  const segments = normalized.split(" | ").map((part) => part.trim()).filter(Boolean);
+  const infra = segments.find((part) => INFRA_PATTERN.test(part));
+  if (infra) {
+    return infra.replace(/^.*?(Connect to [\w.-]+:\d+ timed out).*$/, "$1");
+  }
+  return segments.find((part) => !WRAPPER.test(part)) ?? segments[0] ?? normalized;
+}
+
 export function classifyFailure(normalized: string): "infra" | "product_or_test" {
-  return INFRA_PATTERN.test(normalized) ? "infra" : "product_or_test";
+  return INFRA_PATTERN.test(rootCause(normalized)) ? "infra" : "product_or_test";
 }
 
 async function searchAll<T>(client: AllureApiClient, path: string, query: Record<string, unknown>, cap: number): Promise<{ rows: T[]; total: number }> {
@@ -148,11 +164,14 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
         return { row, message: full?.message, trace: full?.trace, testCaseId: full?.testCaseId ?? row.testCaseId };
       });
 
-      const groups = new Map<string, { count: number; samples: Array<Record<string, unknown>>; trace?: string }>();
+      type Group = { count: number; samples: Array<Record<string, unknown>>; trace?: string; variants: Map<string, number> };
+      const groups = new Map<string, Group>();
       for (const item of details) {
-        const key = normalizeMessage(item.message ?? item.trace?.split("\n")[0]);
-        const group = groups.get(key) ?? { count: 0, samples: [] };
+        const message = normalizeMessage(item.message ?? item.trace?.split("\n")[0]);
+        const key = rootCause(message);
+        const group: Group = groups.get(key) ?? { count: 0, samples: [], variants: new Map<string, number>() };
         group.count += 1;
+        group.variants.set(message, (group.variants.get(message) ?? 0) + 1);
         if (group.samples.length < 3) {
           group.samples.push({ resultId: item.row.id, testCaseId: item.testCaseId, name: item.row.name, status: item.row.status });
         }
@@ -182,10 +201,14 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
         summary: { byTag, unreachableEndpoints: byEndpoint, distinctCauses: sorted.length },
         groups: sorted.slice(0, maxGroups).map(([message, group]) => {
           const tag = classifyFailure(message);
+          const variants = [...group.variants.entries()].filter(([text]) => text !== message).sort((a, b) => b[1] - a[1]);
           return {
             count: group.count,
             tag,
             message,
+            ...(variants.length > 0
+              ? { variants: variants.slice(0, 3).map(([text, count]) => ({ count, message: text.slice(0, 200) })), variantCount: variants.length }
+              : {}),
             samples: group.samples,
             // Infra failures all share the same client stack; only product/test failures need a trace.
             ...(tag === "product_or_test" && group.trace ? { trace: group.trace.slice(0, 800) } : {}),

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { normalizeAql } from "../../src/tools/aql.js";
 import { classifyHttpError } from "../../src/errors.js";
 import { compact, compactTrace } from "../../src/compact.js";
-import { classifyFailure, createInsightTools, normalizeMessage } from "../../src/tools/insights.js";
+import { classifyFailure, createInsightTools, normalizeMessage, rootCause } from "../../src/tools/insights.js";
+import { DEFAULT_TEST_CASE_FIELDS, projectPage } from "../../src/tools/utils.js";
 import { annotationsFor } from "../../src/server-bootstrap.js";
 import { createMockClient } from "./tool-test-helpers.js";
 
@@ -141,6 +142,31 @@ describe("triage helpers", () => {
     expect(forbidden.references).toEqual({ confluencePageIds: ["100200300"], jiraKeys: ["PROJ-8390"] });
     const absent = (await tools.get_case_bundle({ testCaseId: 5, launchId: 1 })) as Record<string, any>;
     expect(absent.result).toMatchObject({ access: "ok", execution: "absent", status: null, manual: true });
+  });
+});
+
+describe("rootCause", () => {
+  it("prefers the infra signature over wrapper lines", () => {
+    expect(rootCause("Operation failed after 3 attempts | Connect to h.example:16180 timed out")).toBe("Connect to h.example:16180 timed out");
+    expect(rootCause("Connect to h.example:16180 timed out | org.hibernate.exception.JDBCConnectionException: x")).toBe(
+      "Connect to h.example:16180 timed out",
+    );
+  });
+
+  it("skips wrappers and keeps assertion failures as product_or_test", () => {
+    const message =
+      "Multiple Failures (1 failure) | org.opentest4j.AssertionFailedError: [dateFrom: разница между <ts> и <ts> > 20 секунд] | Expecting value to be close";
+    expect(rootCause(message)).toBe("org.opentest4j.AssertionFailedError: [dateFrom: разница между <ts> и <ts> > 20 секунд]");
+    expect(classifyFailure(message)).toBe("product_or_test");
+  });
+});
+
+describe("projectPage", () => {
+  it("keeps identity fields by default and everything with *", () => {
+    const page = { content: [{ id: 1, name: "a", description: "long", precondition: "long", status: { id: -3 } }], totalElements: 1 };
+    expect(projectPage(page, undefined, DEFAULT_TEST_CASE_FIELDS)).toEqual({ content: [{ id: 1, name: "a", status: { id: -3 } }], totalElements: 1 });
+    expect(projectPage(page, ["*"], DEFAULT_TEST_CASE_FIELDS)).toBe(page);
+    expect(projectPage(page, ["id", "description"], DEFAULT_TEST_CASE_FIELDS)).toEqual({ content: [{ id: 1, description: "long" }], totalElements: 1 });
   });
 });
 
