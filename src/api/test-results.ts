@@ -1,3 +1,4 @@
+import { normalizeAql } from "../tools/aql.js";
 import type { AllureApiClient } from "../client.js";
 
 type QueryValue = string | number | boolean | Array<string | number | boolean>;
@@ -22,7 +23,7 @@ export function searchTestResults(
 ): Promise<unknown> {
   return client.get("/api/testresult/__search", {
     projectId,
-    rql,
+    rql: normalizeAql(rql),
     ...query,
   });
 }

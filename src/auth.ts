@@ -39,6 +39,12 @@ export class TokenManager {
     return this.refreshInFlight;
   }
 
+  /** Drops the cached access token so the next call exchanges the API token again (used after HTTP 401). */
+  invalidate(): void {
+    this.cachedAccessToken = null;
+    this.expiresAtMs = 0;
+  }
+
   private hasValidCachedToken(): boolean {
     return (
       this.cachedAccessToken !== null &&

@@ -1,0 +1,1628 @@
+{
+ "info": {
+  "title": "allure-report-service",
+  "description": "Branch **client-nx**\n\nCommit **24d55da2212478fdb799e71082e174b09d2879b3**",
+  "license": {
+   "name": "License Policy",
+   "url": "https://qameta.io/license-policy/"
+  },
+  "version": "4.22.1"
+ },
+ "servers": [
+  {
+   "url": "/api/rs"
+  }
+ ],
+ "paths": {
+  "/md/preview": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/attachment/{id}/content": {
+   "get": {},
+   "put": {}
+  },
+  "/testfixtureresult/attachment/{id}/content": {
+   "get": {},
+   "put": {}
+  },
+  "/testcase/attachment/{id}/content": {
+   "get": {},
+   "put": {}
+  },
+  "/workflowschema": {
+   "get": {},
+   "post": {}
+  },
+  "/workflow": {
+   "get": {},
+   "post": {}
+  },
+  "/widget": {
+   "get": {},
+   "post": {}
+  },
+  "/webhook": {
+   "post": {}
+  },
+  "/upload": {
+   "post": {}
+  },
+  "/upload/stop": {
+   "post": {}
+  },
+  "/upload/run": {
+   "post": {}
+  },
+  "/upload/start": {
+   "post": {}
+  },
+  "/upload/session": {
+   "post": {}
+  },
+  "/upload/file": {
+   "post": {}
+  },
+  "/upload/archive": {
+   "post": {}
+  },
+  "/treepath": {
+   "get": {},
+   "post": {}
+  },
+  "/tree": {
+   "get": {},
+   "post": {}
+  },
+  "/testresulttree/select": {
+   "post": {}
+  },
+  "/testresult": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/{testResultId}/testkey": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/{testResultId}/rerun": {
+   "post": {}
+  },
+  "/testresult/{testResultId}/retry": {
+   "post": {}
+  },
+  "/testresult/{testResultId}/members": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/{testResultId}/issue": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/{testResultId}/defect": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/{testResultId}/defect/{defectId}": {
+   "post": {},
+   "delete": {}
+  },
+  "/testresult/{testResultId}/cfv": {
+   "get": {},
+   "post": {}
+  },
+  "/testresult/{id}/unmute": {
+   "post": {}
+  },
+  "/testresult/{id}/resolve": {
+   "post": {}
+  },
+  "/testresult/{id}/mute": {
+   "post": {}
+  },
+  "/testresult/{id}/assign": {
+   "post": {}
+  },
+  "/testresult/{id}/active": {
+   "post": {}
+  },
+  "/testresult/bulk/unmute": {
+   "post": {}
+  },
+  "/testresult/bulk/tag/remove": {
+   "post": {}
+  },
+  "/testresult/bulk/tag/add": {
+   "post": {}
+  },
+  "/testresult/bulk/resolve": {
+   "post": {}
+  },
+  "/testresult/bulk/rerun": {
+   "post": {}
+  },
+  "/testresult/bulk/mute": {
+   "post": {}
+  },
+  "/testresult/bulk/hide": {
+   "post": {}
+  },
+  "/testresult/bulk/defect/link": {
+   "post": {}
+  },
+  "/testresult/bulk/assign": {
+   "post": {}
+  },
+  "/testresult/attachment": {
+   "get": {},
+   "post": {}
+  },
+  "/testplan": {
+   "get": {},
+   "post": {}
+  },
+  "/testplan/{id}/sync": {
+   "post": {}
+  },
+  "/testplan/{id}/run": {
+   "post": {}
+  },
+  "/testplan/{id}/resetjob": {
+   "post": {}
+  },
+  "/testplan/{id}/jobparameter": {
+   "post": {}
+  },
+  "/testplan/{id}/assign": {
+   "post": {}
+  },
+  "/testlayerschema": {
+   "get": {},
+   "post": {}
+  },
+  "/testlayer": {
+   "get": {},
+   "post": {}
+  },
+  "/testkeyschema": {
+   "get": {},
+   "post": {}
+  },
+  "/testfixtureresult/attachment": {
+   "get": {},
+   "post": {}
+  },
+  "/testcaseupdateschema": {
+   "get": {},
+   "post": {}
+  },
+  "/testcasetree/select": {
+   "post": {}
+  },
+  "/testcasetree/runstats": {
+   "post": {}
+  },
+  "/testcasetree/leaf": {
+   "get": {},
+   "post": {}
+  },
+  "/testcasetree/leaf/rename": {
+   "post": {}
+  },
+  "/testcasetree/job": {
+   "post": {}
+  },
+  "/testcasetree/group": {
+   "get": {},
+   "post": {}
+  },
+  "/testcasetree/group/rename": {
+   "post": {}
+  },
+  "/testcase": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/testkey": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/tag": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/relation": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/members": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/issue": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/example": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{testCaseId}/defect/{defectId}": {
+   "post": {},
+   "delete": {}
+  },
+  "/testcase/{testCaseId}/cfv": {
+   "get": {},
+   "post": {}
+  },
+  "/testcase/{id}/scenario": {
+   "get": {},
+   "post": {},
+   "delete": {}
+  },
+  "/testcase/{id}/restore": {
+   "post": {}
+  },
+  "/testcase/{id}/detachautomation": {
+   "post": {}
+  },
+  "/testcase/{id}/clone": {
+   "post": {}
+  },
+  "/testcase/tms/sync": {
+   "post": {}
+  },
+  "/testcase/import/csv/{importRequestId}/submit": {
+   "post": {}
+  },
+  "/testcase/import/csv/{importRequestId}/preview": {
+   "post": {}
+  },
+  "/testcase/import/csv/{importRequestId}/info": {
+   "post": {}
+  },
+  "/testcase/example/nwise": {
+   "post": {}
+  },
+  "/testcase/bulk/testplan/create": {
+   "post": {}
+  },
+  "/testcase/bulk/tag/remove": {
+   "post": {}
+  },
+  "/testcase/bulk/tag/add": {
+   "post": {}
+  },
+  "/testcase/bulk/sync": {
+   "post": {}
+  },
+  "/testcase/bulk/status/set": {
+   "post": {}
+  },
+  "/testcase/bulk/run/new": {
+   "post": {}
+  },
+  "/testcase/bulk/run": {
+   "post": {}
+  },
+  "/testcase/bulk/run/existing": {
+   "post": {}
+  },
+  "/testcase/bulk/remove": {
+   "post": {}
+  },
+  "/testcase/bulk/mute/add": {
+   "post": {}
+  },
+  "/testcase/bulk/move": {
+   "post": {}
+  },
+  "/testcase/bulk/member/remove": {
+   "post": {}
+  },
+  "/testcase/bulk/member/add": {
+   "post": {}
+  },
+  "/testcase/bulk/layer/set": {
+   "post": {}
+  },
+  "/testcase/bulk/issue/remove": {
+   "post": {}
+  },
+  "/testcase/bulk/issue/add": {
+   "post": {}
+  },
+  "/testcase/bulk/externallink/add": {
+   "post": {}
+  },
+  "/testcase/bulk/clone": {
+   "post": {}
+  },
+  "/testcase/bulk/cfv/remove": {
+   "post": {}
+  },
+  "/testcase/bulk/cfv/add": {
+   "post": {}
+  },
+  "/testcase/attachment": {
+   "get": {},
+   "post": {}
+  },
+  "/tag": {
+   "get": {},
+   "post": {}
+  },
+  "/storage/upgrade/v2/test-result": {
+   "post": {}
+  },
+  "/storage/upgrade/v2/test-result-attachment": {
+   "post": {}
+  },
+  "/storage/upgrade/v2/test-fixture-result": {
+   "post": {}
+  },
+  "/storage/upgrade/v2/test-fixture-result-attachment": {
+   "post": {}
+  },
+  "/storage/upgrade/v2/test-case-attachment": {
+   "post": {}
+  },
+  "/status": {
+   "get": {},
+   "post": {}
+  },
+  "/roleschema": {
+   "get": {},
+   "post": {}
+  },
+  "/role": {
+   "get": {},
+   "post": {}
+  },
+  "/projectproperty": {
+   "get": {},
+   "post": {}
+  },
+  "/project": {
+   "get": {},
+   "post": {}
+  },
+  "/project/{projectId}/categorymatcher": {
+   "get": {},
+   "post": {}
+  },
+  "/project/{projectId}/categorymatcher/remove": {
+   "post": {}
+  },
+  "/project/{projectId}/category": {
+   "get": {},
+   "post": {}
+  },
+  "/project/{projectId}/category/remove": {
+   "post": {}
+  },
+  "/project/{id}/favorite": {
+   "post": {}
+  },
+  "/project/access/{projectId}/group": {
+   "get": {},
+   "post": {},
+   "delete": {}
+  },
+  "/project/access/{projectId}/collaborator": {
+   "get": {},
+   "post": {},
+   "delete": {}
+  },
+  "/permissionset": {
+   "get": {},
+   "post": {}
+  },
+  "/mute": {
+   "get": {},
+   "post": {}
+  },
+  "/member": {
+   "get": {},
+   "post": {}
+  },
+  "/launch": {
+   "get": {},
+   "post": {}
+  },
+  "/launch/{launchId}/upload": {
+   "post": {}
+  },
+  "/launch/{launchId}/upload/file": {
+   "post": {}
+  },
+  "/launch/{launchId}/upload/archive": {
+   "post": {}
+  },
+  "/launch/{launchId}/issue/export": {
+   "post": {}
+  },
+  "/launch/{id}/testplan/add": {
+   "post": {}
+  },
+  "/launch/{id}/testcase/add": {
+   "post": {}
+  },
+  "/launch/{id}/reopen": {
+   "post": {}
+  },
+  "/launch/{id}/defect/apply": {
+   "post": {}
+  },
+  "/launch/{id}/copy": {
+   "post": {}
+  },
+  "/launch/{id}/close": {
+   "post": {}
+  },
+  "/launch/upload": {
+   "post": {}
+  },
+  "/launch/tag": {
+   "get": {},
+   "post": {}
+  },
+  "/launch/new": {
+   "post": {}
+  },
+  "/launch/merge": {
+   "post": {}
+  },
+  "/jobrun/{id}/upload": {
+   "post": {}
+  },
+  "/jobrun/{id}/upload/file": {
+   "post": {}
+  },
+  "/jobrun/{id}/upload/archive": {
+   "post": {}
+  },
+  "/jobrun/{id}/rerun": {
+   "post": {}
+  },
+  "/job": {
+   "get": {},
+   "post": {}
+  },
+  "/job/{id}/sync": {
+   "post": {}
+  },
+  "/job/{id}/run": {
+   "post": {}
+  },
+  "/issueschema": {
+   "get": {},
+   "post": {}
+  },
+  "/issue": {
+   "get": {},
+   "post": {}
+  },
+  "/integration": {
+   "get": {},
+   "post": {}
+  },
+  "/integration/webhook": {
+   "get": {},
+   "post": {}
+  },
+  "/integration/validate": {
+   "post": {}
+  },
+  "/integration/project": {
+   "post": {}
+  },
+  "/integration/project/validate": {
+   "post": {}
+  },
+  "/integration/issue/{integrationId}/fixlinks": {
+   "post": {}
+  },
+  "/integration/export": {
+   "get": {},
+   "post": {}
+  },
+  "/importrequest": {
+   "get": {},
+   "post": {}
+  },
+  "/iframe/testcases": {
+   "post": {}
+  },
+  "/iframe/testcases/linkissue": {
+   "post": {}
+  },
+  "/iframe/testcase": {
+   "get": {},
+   "post": {}
+  },
+  "/filter": {
+   "get": {},
+   "post": {}
+  },
+  "/filter/base": {
+   "get": {},
+   "post": {}
+  },
+  "/export/testresult/csv": {
+   "post": {}
+  },
+  "/export/testcase/pdf": {
+   "post": {}
+  },
+  "/export/testcase/csv": {
+   "post": {}
+  },
+  "/export/launch/pdf": {
+   "post": {}
+  },
+  "/evv": {
+   "get": {},
+   "post": {}
+  },
+  "/evschema": {
+   "get": {},
+   "post": {}
+  },
+  "/ev/merge": {
+   "post": {}
+  },
+  "/environment/merge": {
+   "post": {}
+  },
+  "/ev": {
+   "get": {},
+   "post": {}
+  },
+  "/environment": {
+   "get": {},
+   "post": {}
+  },
+  "/defect": {
+   "get": {},
+   "post": {}
+  },
+  "/defect/{id}/issue": {
+   "post": {},
+   "delete": {}
+  },
+  "/defect/{id}/createissue": {
+   "post": {}
+  },
+  "/defect/matcher": {
+   "post": {}
+  },
+  "/defect/bulk/reopen": {
+   "post": {}
+  },
+  "/defect/bulk/remove": {
+   "post": {}
+  },
+  "/defect/bulk/close": {
+   "post": {}
+  },
+  "/dashboard": {
+   "get": {},
+   "post": {}
+  },
+  "/comment": {
+   "get": {},
+   "post": {}
+  },
+  "/cleanup/scheduler/cleaner_schema_project": {
+   "post": {}
+  },
+  "/cleanup/scheduler/cleaner_schema_global": {
+   "post": {}
+  },
+  "/cleanup/scheduler/blob_remove_task": {
+   "post": {}
+  },
+  "/cleanup/launch": {
+   "post": {}
+  },
+  "/cleanerschema": {
+   "get": {},
+   "post": {}
+  },
+  "/cfv": {
+   "get": {},
+   "post": {}
+  },
+  "/cfschema": {
+   "get": {},
+   "post": {}
+  },
+  "/cf": {
+   "get": {},
+   "post": {}
+  },
+  "/cf/merge": {
+   "post": {}
+  },
+  "/categorymatcher": {
+   "get": {},
+   "post": {}
+  },
+  "/category": {
+   "get": {},
+   "post": {}
+  },
+  "/accessgroup": {
+   "get": {},
+   "post": {}
+  },
+  "/accessgroup/{id}/user": {
+   "get": {},
+   "post": {},
+   "delete": {}
+  },
+  "/accessgroup/{id}/project": {
+   "get": {},
+   "post": {},
+   "delete": {}
+  },
+  "/accessgroup/bulk/delete": {
+   "post": {}
+  },
+  "/workflowschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/workflow/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/widget/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/tree/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testresult/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testresult/attachment/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/testplan/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testlayerschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testlayer/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testkeyschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testfixtureresult/attachment/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/testcaseupdateschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testcase/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/testcase/attachment/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/tag/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/status/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/roleschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/role/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/projectsettings/launchlivedoc": {
+   "get": {},
+   "patch": {}
+  },
+  "/projectsettings/launchclose": {
+   "get": {},
+   "patch": {}
+  },
+  "/projectproperty/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/project/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/permissionset/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/member/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/launch/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/launch/tag/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/job/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/issueschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/issue/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/integration/{integrationId}/project/{projectId}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/integration/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/integration/webhook/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/integration/export/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/globalsettings/projectcreate": {
+   "patch": {}
+  },
+  "/filter/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/evv/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/evschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/environment/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/ev/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/defect/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/defect/matcher/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/dashboard/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/comment/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/cleanerschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/cfv/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/cfschema/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/cf/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/categorymatcher/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/category/{id}": {
+   "delete": {},
+   "patch": {}
+  },
+  "/accessgroup/{id}": {
+   "get": {},
+   "delete": {},
+   "patch": {}
+  },
+  "/workflow/suggest": {
+   "get": {}
+  },
+  "/widget/{id}/data": {
+   "get": {}
+  },
+  "/upload/jobrun": {
+   "get": {}
+  },
+  "/treepath/path": {
+   "get": {}
+  },
+  "/tree/suggest": {
+   "get": {}
+  },
+  "/testresulttree/leaf": {
+   "get": {}
+  },
+  "/testresulttree/group": {
+   "get": {}
+  },
+  "/testresult/{testResultId}/fixture": {
+   "get": {}
+  },
+  "/testresult/{testResultId}/fixture/attachment": {
+   "get": {}
+  },
+  "/testresult/{testResultId}/evv": {
+   "get": {}
+  },
+  "/testresult/{id}/retries": {
+   "get": {}
+  },
+  "/testresult/{id}/history": {
+   "get": {}
+  },
+  "/testresult/{id}/execution": {
+   "get": {}
+  },
+  "/testresult/{id}/defect/similar": {
+   "get": {}
+  },
+  "/testresult/{id}/defect/candidate": {
+   "get": {}
+  },
+  "/testresult/timeline": {
+   "get": {}
+  },
+  "/testresult/query/validate": {
+   "get": {}
+  },
+  "/testresult/defects": {
+   "get": {}
+  },
+  "/testresult/defect/match": {
+   "get": {}
+  },
+  "/testresult/__search": {
+   "get": {}
+  },
+  "/testplan/{id}/tree/leaf": {
+   "get": {}
+  },
+  "/testplan/{id}/tree/group": {
+   "get": {}
+  },
+  "/testplan/{id}/member": {
+   "get": {}
+  },
+  "/testplan/{id}/job": {
+   "get": {}
+  },
+  "/testplan/{id}/diff": {
+   "get": {}
+  },
+  "/testplan/suggest": {
+   "get": {}
+  },
+  "/testlayer/suggest": {
+   "get": {}
+  },
+  "/testkey/{id}": {
+   "get": {}
+  },
+  "/testcasetree/suggest": {
+   "get": {}
+  },
+  "/testcasetree/countleaves": {
+   "get": {}
+  },
+  "/testcase/{testCaseId}/overview": {
+   "get": {}
+  },
+  "/testcase/{id}/workflow": {
+   "get": {}
+  },
+  "/testcase/{id}/scenariofromrun": {
+   "get": {}
+  },
+  "/testcase/{id}/history": {
+   "get": {}
+  },
+  "/testcase/{id}/defect": {
+   "get": {}
+  },
+  "/testcase/suggest": {
+   "get": {}
+  },
+  "/testcase/query/validate": {
+   "get": {}
+  },
+  "/testcase/muted": {
+   "get": {}
+  },
+  "/testcase/history": {
+   "get": {}
+  },
+  "/testcase/deleted": {
+   "get": {}
+  },
+  "/testcase/audit": {
+   "get": {}
+  },
+  "/testcase/__search": {
+   "get": {}
+  },
+  "/tag/suggest": {
+   "get": {}
+  },
+  "/storage/upgrade/v2": {
+   "get": {}
+  },
+  "/storage/stats": {
+   "get": {}
+  },
+  "/status/suggest": {
+   "get": {}
+  },
+  "/role/suggest": {
+   "get": {}
+  },
+  "/project/{id}/stats": {
+   "get": {}
+  },
+  "/project/{id}/collaborator": {
+   "get": {}
+  },
+  "/project/suggest": {
+   "get": {}
+  },
+  "/permissionset/suggest": {
+   "get": {}
+  },
+  "/permission": {
+   "get": {}
+  },
+  "/member/suggest": {
+   "get": {}
+  },
+  "/launch/{id}/widget/tree": {
+   "get": {}
+  },
+  "/launch/{id}/variables": {
+   "get": {}
+  },
+  "/launch/{id}/unresolved": {
+   "get": {}
+  },
+  "/launch/{id}/tester": {
+   "get": {}
+  },
+  "/launch/{id}/statistic": {
+   "get": {}
+  },
+  "/launch/{id}/retries": {
+   "get": {}
+  },
+  "/launch/{id}/progress": {
+   "get": {}
+  },
+  "/launch/{id}/muted": {
+   "get": {}
+  },
+  "/launch/{id}/memberstats": {
+   "get": {}
+  },
+  "/launch/{id}/job": {
+   "get": {}
+  },
+  "/launch/{id}/job/suggest": {
+   "get": {}
+  },
+  "/launch/{id}/env": {
+   "get": {}
+  },
+  "/launch/{id}/duration": {
+   "get": {}
+  },
+  "/launch/{id}/defect": {
+   "get": {}
+  },
+  "/launch/{id}/category": {
+   "get": {}
+  },
+  "/launch/{id}/assignees": {
+   "get": {}
+  },
+  "/launch/tag/suggest": {
+   "get": {}
+  },
+  "/launch/suggest": {
+   "get": {}
+  },
+  "/launch/query/validate": {
+   "get": {}
+  },
+  "/launch/issue": {
+   "get": {}
+  },
+  "/launch/diff/status-changed": {
+   "get": {}
+  },
+  "/launch/diff/new": {
+   "get": {}
+  },
+  "/launch/diff/missed": {
+   "get": {}
+  },
+  "/launch/diff/matrix": {
+   "get": {}
+  },
+  "/launch/diff/fixed": {
+   "get": {}
+  },
+  "/launch/diff/failed": {
+   "get": {}
+  },
+  "/launch/__search": {
+   "get": {}
+  },
+  "/jobrun/{id}": {
+   "get": {}
+  },
+  "/jobrun/{id}/plan": {
+   "get": {}
+  },
+  "/job/{id}/tree/leaf": {
+   "get": {}
+  },
+  "/job/{id}/tree/group": {
+   "get": {}
+  },
+  "/job/suggest": {
+   "get": {}
+  },
+  "/job/candidate": {
+   "get": {}
+  },
+  "/issue/suggest": {
+   "get": {}
+  },
+  "/integration/{id}/project": {
+   "get": {}
+  },
+  "/integration/webhook/log": {
+   "get": {}
+  },
+  "/integration/tms/projects": {
+   "get": {}
+  },
+  "/integration/suggest": {
+   "get": {}
+  },
+  "/integration/select": {
+   "get": {}
+  },
+  "/integration/projectfields": {
+   "get": {}
+  },
+  "/integration/project/{projectId}": {
+   "get": {}
+  },
+  "/integration/project/{projectId}/available": {
+   "get": {}
+  },
+  "/integration/issue/type": {
+   "get": {}
+  },
+  "/integration/issue/suggest": {
+   "get": {}
+  },
+  "/integration/issue/project": {
+   "get": {}
+  },
+  "/integration/issue/field": {
+   "get": {}
+  },
+  "/integration/globalfields": {
+   "get": {}
+  },
+  "/integration/export/field": {
+   "get": {}
+  },
+  "/integration/available": {
+   "get": {}
+  },
+  "/importrequest/{id}": {
+   "get": {},
+   "delete": {}
+  },
+  "/iframe/testresult": {
+   "get": {}
+  },
+  "/iframe/testcase/{testCaseId}/results": {
+   "get": {}
+  },
+  "/iframe/launch": {
+   "get": {}
+  },
+  "/iframe/launch/{launchId}/statistic": {
+   "get": {}
+  },
+  "/globalsettings": {
+   "get": {}
+  },
+  "/globalsettings/globalpermissions": {
+   "get": {}
+  },
+  "/filter/suggest": {
+   "get": {}
+  },
+  "/export": {
+   "get": {}
+  },
+  "/export/{id}": {
+   "get": {},
+   "delete": {}
+  },
+  "/export/testresult/csv/mapping": {
+   "get": {}
+  },
+  "/export/testcase/csv/mapping": {
+   "get": {}
+  },
+  "/export/launch/pdf/structure": {
+   "get": {}
+  },
+  "/export/download/{exportRequestId}": {
+   "get": {}
+  },
+  "/evv/suggest": {
+   "get": {}
+  },
+  "/environment/suggest": {
+   "get": {}
+  },
+  "/ev/suggest": {
+   "get": {}
+  },
+  "/defect/{id}/testresult": {
+   "get": {}
+  },
+  "/defect/{id}/testcase": {
+   "get": {}
+  },
+  "/defect/{id}/matcher": {
+   "get": {}
+  },
+  "/defect/{id}/launch": {
+   "get": {}
+  },
+  "/defect/suggest": {
+   "get": {}
+  },
+  "/cleanerschema/global": {
+   "get": {}
+  },
+  "/cfv/suggest": {
+   "get": {}
+  },
+  "/cf/suggest": {
+   "get": {}
+  },
+  "/category/suggest": {
+   "get": {}
+  },
+  "/analytic/{id}/tc_success_rate": {
+   "get": {}
+  },
+  "/analytic/{id}/tc_last_result": {
+   "get": {}
+  },
+  "/analytic/{id}/statistic_trend": {
+   "get": {}
+  },
+  "/analytic/{id}/mute_trend": {
+   "get": {}
+  },
+  "/analytic/{id}/launch_duration_histogram": {
+   "get": {}
+  },
+  "/analytic/{id}/group_by_status": {
+   "get": {}
+  },
+  "/analytic/{id}/group_by_automation": {
+   "get": {}
+  },
+  "/analytic/{id}/automation_chart": {
+   "get": {}
+  },
+  "/accessgroup/suggest": {
+   "get": {}
+  },
+  "/treepath/{id}": {
+   "delete": {}
+  },
+  "/mute/{id}": {
+   "delete": {}
+  }
+ },
+ "components": {
+  "schemas": {
+   "CustomFieldValueDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "customField": {
+      "$ref": "#/components/schemas/CustomFieldDto"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseTreeSelectionDto": {
+    "required": [
+     "projectId"
+    ],
+    "type": "object",
+    "properties": {
+     "inverted": {
+      "type": "boolean"
+     },
+     "groupsInclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "format": "int64"
+       }
+      }
+     },
+     "groupsExclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "format": "int64"
+       }
+      }
+     },
+     "leafsInclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "leafsExclude": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "path": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     "projectId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "treeId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "filterId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "search": {
+      "type": "string"
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkEntityIdsDto": {
+    "required": [
+     "ids",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkTagDto": {
+    "required": [
+     "selection",
+     "tags"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "tags": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestTagDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkExternalLinkDto": {
+    "required": [
+     "links",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "links": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCaseBulkCfvDto": {
+    "required": [
+     "cfv",
+     "selection"
+    ],
+    "type": "object",
+    "properties": {
+     "selection": {
+      "$ref": "#/components/schemas/TestCaseTreeSelectionDto"
+     },
+     "cfv": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomFieldValueDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestResultPatchDto": {
+    "required": [
+     "name"
+    ],
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "fullName": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "precondition": {
+      "type": "string"
+     },
+     "expectedResult": {
+      "type": "string"
+     },
+     "testLayerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/TestResultScenarioDto"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestTagDto"
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "customFields": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomFieldValueDto"
+      }
+     },
+     "members": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MemberDto"
+      }
+     }
+    },
+    "description": ""
+   },
+   "TestCasePatchDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "fullName": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "precondition": {
+      "type": "string"
+     },
+     "expectedResult": {
+      "type": "string"
+     },
+     "deleted": {
+      "type": "boolean"
+     },
+     "automated": {
+      "type": "boolean"
+     },
+     "external": {
+      "type": "boolean"
+     },
+     "testLayerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "statusId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "workflowId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/TestCaseScenarioDto"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TestTagDto"
+      }
+     },
+     "links": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ExternalLinkDto"
+      }
+     },
+     "customFields": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomFieldValueDto"
+      }
+     },
+     "members": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MemberDto"
+      }
+     }
+    },
+    "description": ""
+   }
+  }
+ }
+}

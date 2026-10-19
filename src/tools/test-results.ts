@@ -1,6 +1,8 @@
 import type { AllureApiClient } from "../client.js";
 import * as api from "../api/test-results.js";
 import type { ToolBundle } from "./types.js";
+import { resolveLayerId, setTestResultLayer } from "./safe-writes.js";
+import { AQL_EXAMPLES, AQL_SYNTAX } from "./aql.js";
 import {
   asObject,
   getObjectPayload,
@@ -34,7 +36,7 @@ export function createTestResultTools(
     },
     {
       name: "search_test_results",
-      description: "Search test results by AQL query.",
+      description: "Search test results by AQL. " + AQL_SYNTAX + " Examples: " + AQL_EXAMPLES.testResults.join(" | "),
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -53,10 +55,10 @@ export function createTestResultTools(
     },
     {
       name: "get_test_result",
-      description: "Get a test result by ID.",
+      description: "Get a test result by ID. Output is compact: no *Html twins, ISO dates, trace cut to app frames unless fullTrace is true.",
       inputSchema: {
         type: "object" as const,
-        properties: { id: { type: "number" } },
+        properties: { id: { type: "number" }, fullTrace: { type: "boolean", description: "Return the whole stack trace." } },
         required: ["id"],
       },
     },
@@ -71,7 +73,7 @@ export function createTestResultTools(
     },
     {
       name: "update_test_result",
-      description: "Update an existing test result.",
+      description: "Update an existing test result. The server requires \"name\" in every PATCH (TestResultPatchDto); send the current name. For layer changes prefer set_test_result_layer.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -79,6 +81,21 @@ export function createTestResultTools(
           payload: { type: "object", additionalProperties: true },
         },
         required: ["id", "payload"],
+      },
+    },
+    {
+      name: "set_test_result_layer",
+      description:
+        "Set a test result's test layer by id or exact name. Sends the current name along (PATCH /testresult requires name), " +
+        "then reads back and reports before/after.",
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          id: { type: "number", description: "Test result ID." },
+          layerId: { type: "number" },
+          layerName: { type: "string", description: "Exact layer name, e.g. \"Automated\"." },
+        },
+        required: ["id"],
       },
     },
     {
@@ -148,6 +165,11 @@ export function createTestResultTools(
     update_test_result: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       return api.updateTestResult(client, getRequiredId(args), getObjectPayload(args));
+    },
+    set_test_result_layer: async (rawArgs: unknown) => {
+      const args = asObject(rawArgs);
+      const layerId = await resolveLayerId(client, getOptionalNumber(args, "layerId"), getOptionalString(args, "layerName"));
+      return setTestResultLayer(client, getRequiredId(args, "id"), layerId);
     },
     get_test_result_history: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

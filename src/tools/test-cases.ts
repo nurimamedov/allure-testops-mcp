@@ -1,6 +1,17 @@
 import type { AllureApiClient } from "../client.js";
 import * as api from "../api/test-cases.js";
 import type { ToolBundle } from "./types.js";
+import { AQL_EXAMPLES, AQL_SYNTAX } from "./aql.js";
+import {
+  MAX_VERIFIED_TEST_CASES,
+  mergeCustomFieldValuesVerified,
+  removeCustomFieldsVerified,
+  resolveLayerId,
+  resolveStatusId,
+  setTestCaseLayer,
+  setTestCaseStatus,
+  writeCustomFieldsVerified,
+} from "./safe-writes.js";
 import {
   asObject,
   ensureProjectIdInPayload,
@@ -97,26 +108,6 @@ function normalizeBulkTags(args: ToolObject): BulkTag[] {
   });
 }
 
-function extractCustomFieldIds(payload: unknown): number[] {
-  if (!Array.isArray(payload)) {
-    return [];
-  }
-  const ids = new Set<number>();
-  for (const entry of payload) {
-    if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-      const row = entry as ToolObject;
-      const cf = row.customField;
-      if (cf && typeof cf === "object" && !Array.isArray(cf)) {
-        const id = (cf as ToolObject).id;
-        if (typeof id === "number" && !Number.isNaN(id)) {
-          ids.add(id);
-        }
-      }
-    }
-  }
-  return [...ids];
-}
-
 function normalizeBulkExternalLinks(args: ToolObject): BulkExternalLink[] {
   const items: unknown[] = [];
   if (args.link !== undefined) {
@@ -185,15 +176,9 @@ export function createTestCaseTools(
     {
       name: "search_test_cases",
       description:
-        "Search test cases by RQL query. " +
-        "RQL examples: " +
-        'cf["Feature"] = "Auth" — match custom field value; ' +
-        'cf["Feature"] is empty — field not set; ' +
-        'not cf["Feature"] = "Auth" — negation; ' +
-        'cf["Suite"] = "API" and cf["Feature"] is empty — combined conditions; ' +
-        "name ~ \"login\" — name contains substring; " +
-        "tag = \"smoke\" — filter by tag. " +
-        "Use page/size for pagination; the API may truncate large result sets.",
+        "Search test cases by AQL. " + AQL_SYNTAX +
+        " Examples: " + AQL_EXAMPLES.testCases.join(" | ") +
+        ". Use page/size for pagination.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -205,9 +190,7 @@ export function createTestCaseTools(
           rql: {
             type: "string",
             description:
-              "RQL query string. Operators: = (equals), ~ (contains), is empty (field not set), " +
-              "not (negation), and/or (combinators). " +
-              'Custom field syntax: cf["FieldName"]. Example: cf["Feature"] = "Auth"',
+              'AQL query, e.g. name ~= "login" and tag = "smoke". Plain ~ is auto-rewritten to ~=.',
           },
           page: { type: "number", description: "Page number (0-based)." },
           size: { type: "number", description: "Page size (default varies by server)." },
@@ -509,6 +492,9 @@ export function createTestCaseTools(
         "Set custom field values on multiple test cases at once. " +
         "When mode is \"replace\" (default), existing values for the specified fields are removed " +
         "before adding new ones, preventing unintended data accumulation. " +
+        "Verified write: the payload, fields and value ids are validated before any change, current values are snapshotted, " +
+        "and every test case is read back; the result reports ok, mismatches and the snapshot for manual restore. " +
+        `At most ${MAX_VERIFIED_TEST_CASES} test cases per call. ` +
         "When mode is \"add\", values are added without removing existing ones. " +
         "Payload format: [{ customField: { id }, values: [{ id|name }] }] or " +
         "[{ id|name, customField: { id } }].",
@@ -559,10 +545,36 @@ export function createTestCaseTools(
       },
     },
     {
+      name: "set_test_case_layer",
+      description: "Set a test case's test layer by id or exact name (e.g. \"Automated\"); reads back and reports before/after.",
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          testCaseId: { type: "number" },
+          layerId: { type: "number" },
+          layerName: { type: "string", description: "Exact layer name, resolved via /testlayer/suggest." },
+        },
+        required: ["testCaseId"],
+      },
+    },
+    {
+      name: "set_test_case_status",
+      description: "Set a test case's workflow status by id or exact name (e.g. \"Active\"); reads back and reports before/after.",
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          testCaseId: { type: "number" },
+          statusId: { type: "number" },
+          statusName: { type: "string", description: "Exact status name, resolved via /status/suggest." },
+        },
+        required: ["testCaseId"],
+      },
+    },
+    {
       name: "merge_custom_field_values",
       description:
-        "Merge two custom field values: reassign all test cases from the source value to the target value, " +
-        "then delete the source value. Useful for consolidating duplicate or similar values.",
+        "Merge two custom field values: add the target value to every test case that has the source value (all pages), " +
+        "verify each test case, and delete the source value only if all were verified. Nothing is removed before that.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -724,29 +736,24 @@ export function createTestCaseTools(
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
       const testCaseId = getRequiredId(args, "testCaseId");
-      return api.setTestCaseCustomFields(client, projectId, testCaseId, args.payload);
+      return writeCustomFieldsVerified(client, projectId, [testCaseId], args.payload, "add");
     },
     remove_test_case_custom_fields: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
       const testCaseIds = getBulkIdList(args, "testCaseId", "testCaseIds", "test case");
       const customFieldIds = getBulkIdList(args, "customFieldId", "customFieldIds", "custom field");
-      return api.removeCustomFieldsFromTestCases(client, projectId, testCaseIds, customFieldIds);
+      return removeCustomFieldsVerified(client, projectId, testCaseIds, customFieldIds);
     },
     bulk_set_test_case_custom_fields: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
       const testCaseIds = getBulkIdList(args, "testCaseId", "testCaseIds", "test case");
       const mode = getOptionalString(args, "mode") ?? "replace";
-
-      if (mode === "replace") {
-        const fieldIds = extractCustomFieldIds(args.payload);
-        if (fieldIds.length > 0) {
-          await api.removeCustomFieldsFromTestCases(client, projectId, testCaseIds, fieldIds);
-        }
+      if (mode !== "replace" && mode !== "add") {
+        throw new Error('"mode" must be "replace" or "add".');
       }
-
-      return api.bulkSetTestCaseCustomFields(client, projectId, testCaseIds, args.payload);
+      return writeCustomFieldsVerified(client, projectId, testCaseIds, args.payload, mode);
     },
     delete_custom_field_value: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
@@ -760,6 +767,16 @@ export function createTestCaseTools(
         getRequiredString(args, "name"),
       );
     },
+    set_test_case_layer: async (rawArgs: unknown) => {
+      const args = asObject(rawArgs);
+      const layerId = await resolveLayerId(client, getOptionalNumber(args, "layerId"), getOptionalString(args, "layerName"));
+      return setTestCaseLayer(client, getRequiredId(args, "testCaseId"), layerId);
+    },
+    set_test_case_status: async (rawArgs: unknown) => {
+      const args = asObject(rawArgs);
+      const statusId = await resolveStatusId(client, getOptionalNumber(args, "statusId"), getOptionalString(args, "statusName"));
+      return setTestCaseStatus(client, getRequiredId(args, "testCaseId"), statusId);
+    },
     merge_custom_field_values: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
@@ -767,30 +784,7 @@ export function createTestCaseTools(
       const sourceValueId = getRequiredNumber(args, "sourceValueId");
       const targetValueId = getRequiredNumber(args, "targetValueId");
 
-      const searchResult = await api.searchTestCases(client, projectId, `cf[${customFieldId}] = ${sourceValueId}`, {
-        size: 2000,
-      }) as { content?: Array<{ id: number }> };
-
-      const testCaseIds = Array.isArray(searchResult?.content)
-        ? searchResult.content.map((tc) => tc.id).filter((id): id is number => typeof id === "number")
-        : [];
-
-      if (testCaseIds.length > 0) {
-        await api.removeCustomFieldsFromTestCases(client, projectId, testCaseIds, [customFieldId]);
-        await api.bulkSetTestCaseCustomFields(client, projectId, testCaseIds, [
-          { customField: { id: customFieldId }, values: [{ id: targetValueId }] },
-        ]);
-      }
-
-      await api.deleteCustomFieldValue(client, sourceValueId);
-
-      return {
-        merged: true,
-        testCasesReassigned: testCaseIds.length,
-        sourceValueId,
-        targetValueId,
-        sourceDeleted: true,
-      };
+      return mergeCustomFieldValuesVerified(client, projectId, customFieldId, sourceValueId, targetValueId);
     },
     search_test_cases_by_missing_field: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

@@ -17,7 +17,9 @@
     "dev": "tsx src/index.ts",
     "dev:ui": "tsx scripts/dev-ui.ts",
     "test": "vitest run",
-    "test:integration": "vitest run"
+    "test:integration": "vitest run",
+    "spec:refresh": "node scripts/refresh-spec.mjs",
+    "test:contract": "vitest run tests/unit/contract.unit.test.ts"
   },
   "keywords": [
     "mcp",

@@ -1,0 +1,157 @@
+import { describe, expect, it, vi } from "vitest";
+import { normalizeAql } from "../../src/tools/aql.js";
+import { classifyHttpError } from "../../src/errors.js";
+import { compact, compactTrace } from "../../src/compact.js";
+import { classifyFailure, createInsightTools, normalizeMessage } from "../../src/tools/insights.js";
+import { annotationsFor } from "../../src/server-bootstrap.js";
+import { createMockClient } from "./tool-test-helpers.js";
+
+describe("normalizeAql", () => {
+  it("rewrites plain ~ to ~= outside string literals", () => {
+    expect(normalizeAql('name ~ "a~b"')).toBe('name ~= "a~b"');
+    expect(normalizeAql('name ~= "x"')).toBe('name ~= "x"');
+    expect(normalizeAql('not name ~ "x" and tag = "y"')).toBe('not name ~= "x" and tag = "y"');
+  });
+
+  it("rewrites parenthesised lists to brackets", () => {
+    expect(normalizeAql("launch = 1 and testCase in (1, 2)")).toBe("launch = 1 and testCase in [1, 2]");
+    expect(normalizeAql('tag in ("a (b)", "c")')).toBe('tag in ["a (b)", "c"]');
+  });
+
+  it("keeps grouping parentheses", () => {
+    expect(normalizeAql('(name ~= "a" or name ~= "b") and tag = "x"')).toBe('(name ~= "a" or name ~= "b") and tag = "x"');
+  });
+
+  it("rejects custom fields by numeric id and empty queries", () => {
+    expect(() => normalizeAql("cf[57] = 1")).toThrow("invalid_query");
+    expect(() => normalizeAql("  ")).toThrow("invalid_query");
+  });
+});
+
+describe("classifyHttpError", () => {
+  it.each([
+    [400, '{"status":400,"message":"invalid AQL","errors":[]}', "invalid_query"],
+    [404, '{"status":404,"message":"No handler found for GET /rs/project/7/cf"}', "unsupported_endpoint"],
+    [404, '{"status":404,"message":"Test case not found"}', "not_found"],
+    [403, '{"status":403,"message":"Forbidden"}', "forbidden"],
+    [401, "", "auth"],
+    [502, "<html>", "server"],
+  ])("HTTP %i → %s", (status, body, kind) => {
+    expect(classifyHttpError("GET", "/api/x", status, body).kind).toBe(kind);
+  });
+
+  it("lists validation fields", () => {
+    const error = classifyHttpError(
+      "PATCH",
+      "/api/testresult/1",
+      409,
+      '{"message":"Validation error","errors":[{"field":"name","defaultMessage":"must not be null"}]}',
+    );
+    expect(error.kind).toBe("validation");
+    expect(error.message).toContain("name: must not be null");
+  });
+});
+
+describe("compact", () => {
+  it("collapses Spring pages, drops Html twins, converts dates, strips nested audit fields", () => {
+    const out = compact({
+      content: [
+        {
+          id: 1,
+          description: "md",
+          descriptionHtml: "<p>md</p>",
+          createdDate: 1792414515676,
+          status: null,
+          layer: { id: 5, name: "Automated", createdBy: "Olga", createdDate: 1 },
+        },
+      ],
+      pageable: {},
+      totalElements: 77,
+      number: 0,
+      size: 3,
+      last: false,
+    });
+    expect(out).toEqual({
+      items: [{ id: 1, description: "md", createdDate: "2026-10-19T12:55:15.676Z", status: null, layer: { id: 5, name: "Automated" } }],
+      total: 77,
+      page: 0,
+      size: 3,
+      hasMore: true,
+    });
+  });
+
+  it("cuts traces to the head line and application frames", () => {
+    const trace = [
+      "org.apache.http.conn.ConnectTimeoutException: Connect to host:16180 timed out",
+      "\tat org.apache.http.Foo.bar(Foo.java:1)",
+      "\tat com.example.test.Util.create(Util.kt:224)",
+      "\tat org.junit.Runner.run(Runner.java:1)",
+    ].join("\n");
+    expect(compactTrace(trace)).toBe(
+      "org.apache.http.conn.ConnectTimeoutException: Connect to host:16180 timed out\nat com.example.test.Util.create(Util.kt:224)\n… 2 frames omitted (fullTrace: true for all)",
+    );
+  });
+});
+
+describe("triage helpers", () => {
+  it("normalizes per-method messages into one cause and tags infra", () => {
+    const message =
+      "Упали методы (2 из 2):\n• CASE 2. Проверка\nConnect to app-tests.example.com:16180 timed out\n• CASE 1. Другое\nConnect to app-tests.example.com:16180 timed out";
+    const normalized = normalizeMessage(message);
+    expect(normalized).toBe("Connect to app-tests.example.com:16180 timed out");
+    expect(classifyFailure(normalized)).toBe("infra");
+    expect(classifyFailure("expected status 200 but was 400")).toBe("product_or_test");
+    expect(normalizeMessage("order 123456 failed at 2026-10-19T12:00:00Z")).toBe("order <n> failed at <ts>");
+  });
+
+  it("triage_launch groups results by normalized message", async () => {
+    const client = createMockClient(7);
+    client.get.mockImplementation(async (path: string) => {
+      if (path === "/api/launch/7") return { id: 7, name: "L", projectId: 7 };
+      if (path === "/api/launch/7/statistic") return [{ status: "failed", count: 3 }];
+      if (path === "/api/testresult/__search")
+        return { content: [{ id: 1, name: "a" }, { id: 2, name: "b" }, { id: 3, name: "c" }], last: true, totalElements: 3 };
+      const id = Number(path.split("/").pop());
+      return { message: id === 3 ? "expected 200 but was 500" : "Connect to h:1 timed out", testCaseId: id * 10 };
+    });
+    const result = (await createInsightTools(client as never).handlers.triage_launch({ launchId: 7 })) as {
+      groups: Array<{ count: number; tag: string }>;
+    };
+    expect(result.groups.map((g) => [g.count, g.tag])).toEqual([
+      [2, "infra"],
+      [1, "product_or_test"],
+    ]);
+  });
+
+  it("get_case_bundle reports forbidden launches and absent execution distinctly", async () => {
+    const client = createMockClient(7);
+    const { AllureApiError } = await import("../../src/errors.js");
+    client.get.mockImplementation(async (path: string, query?: Record<string, unknown>) => {
+      if (path === "/api/testcase/5") return { id: 5, projectId: 7, name: "PROJ-8390 case", description: "[spec](https://confluence.example.com/pages/viewpage.action?pageId=100200300)" };
+      if (path === "/api/testresult/__search") {
+        if (String(query?.rql).includes("launch = 9")) throw new AllureApiError({ kind: "forbidden", method: "GET", path, status: 403, message: "Forbidden" });
+        return { content: [{ id: 50 }] };
+      }
+      if (path === "/api/testresult/50") return { id: 50, status: null, manual: true };
+      return { content: [] };
+    });
+    const tools = createInsightTools(client as never).handlers;
+    const forbidden = (await tools.get_case_bundle({ testCaseId: 5, launchId: 9 })) as Record<string, any>;
+    expect(forbidden.result.access).toBe("forbidden");
+    expect(forbidden.references).toEqual({ confluencePageIds: ["100200300"], jiraKeys: ["PROJ-8390"] });
+    const absent = (await tools.get_case_bundle({ testCaseId: 5, launchId: 1 })) as Record<string, any>;
+    expect(absent.result).toMatchObject({ access: "ok", execution: "absent", status: null, manual: true });
+  });
+});
+
+describe("annotationsFor", () => {
+  it("marks reads, additive writes and destructive writes", () => {
+    expect(annotationsFor("get_test_result").readOnlyHint).toBe(true);
+    expect(annotationsFor("triage_launch").readOnlyHint).toBe(true);
+    expect(annotationsFor("create_launch")).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect(annotationsFor("delete_test_case").destructiveHint).toBe(true);
+    expect(annotationsFor("merge_custom_field_values").destructiveHint).toBe(true);
+  });
+});
+
+vi.restoreAllMocks();

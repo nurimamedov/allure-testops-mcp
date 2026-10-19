@@ -1,4 +1,5 @@
 import { TokenManager } from "./auth.js";
+import { AllureApiError, classifyHttpError } from "./errors.js";
 
 type QueryValue = string | number | boolean | Array<string | number | boolean>;
 type QueryParams = Record<string, QueryValue | undefined | null>;
@@ -56,9 +57,10 @@ export class AllureApiClient {
     body?: unknown,
     query?: QueryParams,
   ): Promise<T> {
-    const accessToken = await this.tokenManager.getAccessToken();
+    let accessToken = await this.tokenManager.getAccessToken();
     const url = this.buildUrl(path, query);
     const retries = method === "GET" ? this.maxGetRetries : 0;
+    let reauthenticated = false;
 
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       let response: Response;
@@ -85,12 +87,19 @@ export class AllureApiClient {
 
       if (!response.ok) {
         const text = await response.text();
-        const message = `Allure API ${method} ${path} failed (${response.status}): ${text}`;
+        if (response.status === 401 && !reauthenticated) {
+          // Access token expired or was revoked server-side: exchange again once, then replay.
+          reauthenticated = true;
+          this.tokenManager.invalidate();
+          accessToken = await this.tokenManager.getAccessToken();
+          attempt -= 1;
+          continue;
+        }
         if (attempt < retries && [502, 503, 504].includes(response.status)) {
           await this.wait(300 * (attempt + 1));
           continue;
         }
-        throw new Error(message);
+        throw classifyHttpError(method, path, response.status, text);
       }
 
       if (response.status === 204) {
@@ -102,7 +111,14 @@ export class AllureApiClient {
         return (await response.json()) as T;
       }
 
-      throw new Error(`Allure API ${method} ${path} returned non-JSON content (${contentType}); check API prefix.`);
+      throw new AllureApiError({
+        kind: "unsupported_endpoint",
+        method,
+        path,
+        status: response.status,
+        message: `returned non-JSON content (${contentType})`,
+        hint: "Check ALLURE_API_PREFIX (this instance serves the API under /api/rs).",
+      });
     }
 
     throw new Error(`Allure API ${method} ${path} failed after retries.`);

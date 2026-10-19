@@ -1,3 +1,4 @@
+import { normalizeAql } from "../tools/aql.js";
 import type { AllureApiClient } from "../client.js";
 
 type QueryValue = string | number | boolean | Array<string | number | boolean>;
@@ -108,7 +109,7 @@ export function searchTestCases(
 ): Promise<unknown> {
   return client.get("/api/testcase/__search", {
     projectId,
-    rql,
+    rql: normalizeAql(rql),
     ...query,
   });
 }
@@ -185,7 +186,9 @@ export function listProjectCustomFields(
   projectId: number,
   query: QueryParams,
 ): Promise<unknown> {
-  return client.get(`/api/project/${projectId}/cf`, query);
+  // Allure 4.x: GET /cf?projectId= (project-scoped list, no paging)
+  void query;
+  return client.get("/api/cf", { projectId });
 }
 
 export function listCustomFieldValues(
@@ -194,10 +197,12 @@ export function listCustomFieldValues(
   customFieldId: number,
   query: QueryParams,
 ): Promise<unknown> {
-  return client.get(`/api/project/${projectId}/cfv`, {
-    customFieldId,
-    ...query,
-  });
+  // Allure 4.x: GET /cfv?customFieldId= lists values; /cfv/suggest filters by text within a project.
+  const { query: text, page, size, sort } = query as Record<string, QueryParams[string]>;
+  if (typeof text === "string" && text.length > 0) {
+    return client.get("/api/cfv/suggest", { customFieldId, projectId, query: text, page, size });
+  }
+  return client.get("/api/cfv", { customFieldId, page, size, sort });
 }
 
 export function getTestCaseCustomFields(
@@ -217,10 +222,10 @@ export function setTestCaseCustomFields(
   payload: unknown,
 ): Promise<unknown> {
   const cfv = normalizeCustomFieldBulkAddPayload(payload);
-  return client.post("/api/v2/test-case/bulk/cfv/add", {
+  return client.post("/api/testcase/bulk/cfv/add", {
     selection: {
       projectId,
-      testCasesInclude: [testCaseId],
+      leafsInclude: [testCaseId],
       inverted: false,
     },
     cfv,
@@ -233,10 +238,10 @@ export function addTagsToTestCases(
   testCaseIds: number[],
   tags: TestTagRef[],
 ): Promise<unknown> {
-  return client.post("/api/v2/test-case/bulk/tag/add", {
+  return client.post("/api/testcase/bulk/tag/add", {
     selection: {
       projectId,
-      testCasesInclude: testCaseIds,
+      leafsInclude: testCaseIds,
       inverted: false,
     },
     tags,
@@ -249,10 +254,10 @@ export function removeTagsFromTestCases(
   testCaseIds: number[],
   tagIds: number[],
 ): Promise<unknown> {
-  return client.post("/api/v2/test-case/bulk/tag/remove", {
+  return client.post("/api/testcase/bulk/tag/remove", {
     selection: {
       projectId,
-      testCasesInclude: testCaseIds,
+      leafsInclude: testCaseIds,
       inverted: false,
     },
     ids: tagIds,
@@ -265,10 +270,10 @@ export function addExternalLinksToTestCases(
   testCaseIds: number[],
   links: ExternalLinkRef[],
 ): Promise<unknown> {
-  return client.post("/api/v2/test-case/bulk/external-link/add", {
+  return client.post("/api/testcase/bulk/externallink/add", {
     selection: {
       projectId,
-      testCasesInclude: testCaseIds,
+      leafsInclude: testCaseIds,
       inverted: false,
     },
     links,
@@ -281,10 +286,10 @@ export function removeCustomFieldsFromTestCases(
   testCaseIds: number[],
   customFieldIds: number[],
 ): Promise<unknown> {
-  return client.post("/api/v2/test-case/bulk/cfv/remove", {
+  return client.post("/api/testcase/bulk/cfv/remove", {
     selection: {
       projectId,
-      testCasesInclude: testCaseIds,
+      leafsInclude: testCaseIds,
       inverted: false,
     },
     ids: customFieldIds,
@@ -298,10 +303,10 @@ export function bulkSetTestCaseCustomFields(
   payload: unknown,
 ): Promise<unknown> {
   const cfv = normalizeCustomFieldBulkAddPayload(payload);
-  return client.post("/api/v2/test-case/bulk/cfv/add", {
+  return client.post("/api/testcase/bulk/cfv/add", {
     selection: {
       projectId,
-      testCasesInclude: testCaseIds,
+      leafsInclude: testCaseIds,
       inverted: false,
     },
     cfv,

@@ -1,8 +1,12 @@
 import type { AllureApiClient } from "../client.js";
 import * as api from "../api/launches.js";
 import type { ToolBundle } from "./types.js";
+import { AQL_EXAMPLES, AQL_SYNTAX } from "./aql.js";
+import { mapLimit } from "./safe-writes.js";
 import {
   asObject,
+  getOptionalBoolean,
+  getOptionalStringArray,
   ensureProjectIdInPayload,
   getObjectPayload,
   getOptionalNumber,
@@ -19,10 +23,14 @@ export function createLaunchTools(
   const tools = [
     {
       name: "list_launches",
-      description: "List launches for a project.",
+      description:
+        "List launches for a project, newest first by default. branch filters by the branch in the launch name " +
+        "(e.g. \"release/1.19.0\"); withStatistic inlines status counts per launch (no N+1 calls needed).",
       inputSchema: {
         type: "object" as const,
         properties: {
+          branch: { type: "string", description: "Branch as it appears in the launch name, e.g. release/1.19.0." },
+          withStatistic: { type: "boolean", description: "Add per-status counts to every launch." },
           projectId: { type: "number" },
           projectName: {
             type: "string",
@@ -38,7 +46,7 @@ export function createLaunchTools(
     },
     {
       name: "search_launches",
-      description: "Search launches by AQL query.",
+      description: "Search launches by AQL. " + AQL_SYNTAX + " Examples: " + AQL_EXAMPLES.launches.join(" | "),
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -161,11 +169,24 @@ export function createLaunchTools(
     list_launches: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
-      return api.listLaunches(client, projectId, {
-        search: getOptionalString(args, "search"),
-        filterId: getOptionalNumber(args, "filterId"),
-        ...pickPagination(args),
+      const branch = getOptionalString(args, "branch");
+      const pagination = { ...pickPagination(args), sort: getOptionalStringArray(args, "sort") ?? ["createdDate,DESC"] };
+      const page = (branch
+        ? await api.searchLaunches(client, projectId, `name ~= ${JSON.stringify(branch)}`, pagination)
+        : await api.listLaunches(client, projectId, {
+            search: getOptionalString(args, "search"),
+            filterId: getOptionalNumber(args, "filterId"),
+            ...pagination,
+          })) as { content?: Array<Record<string, unknown>> };
+      if (getOptionalBoolean(args, "withStatistic") !== true || !Array.isArray(page?.content)) {
+        return page;
+      }
+      const content = await mapLimit(page.content, 8, async (launch) => {
+        const stats = (await api.getLaunchStatistic(client, launch.id as number)) as Array<{ status?: string; count?: number }>;
+        const statistic = Object.fromEntries((Array.isArray(stats) ? stats : []).map((row) => [row.status ?? "unknown", row.count ?? 0]));
+        return { ...launch, statistic };
       });
+      return { ...page, content };
     },
     search_launches: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

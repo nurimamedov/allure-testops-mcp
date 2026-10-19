@@ -6,17 +6,8 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { readFileSync } from "node:fs";
 import { TokenManager } from "./auth.js";
 import { AllureApiClient } from "./client.js";
+import { formatCompact } from "./compact.js";
 import { buildToolRegistry, requiredEnv } from "./server-bootstrap.js";
-
-function formatToolResult(result: unknown): string {
-  if (result === undefined) {
-    return "OK";
-  }
-  if (typeof result === "string") {
-    return result;
-  }
-  return JSON.stringify(result, null, 2);
-}
 
 function parseOptionalProjectId(value: string | undefined): number | undefined {
   if (!value) {
@@ -76,12 +67,16 @@ async function main(): Promise<void> {
         };
       }
 
+      const args = (request.params.arguments ?? {}) as Record<string, unknown>;
       const result = await handler(request.params.arguments);
+      // Verified writes return { ok: false, ... } on partial failure: surface that as an MCP error, keep the report.
+      const failed = !!result && typeof result === "object" && (result as { ok?: unknown }).ok === false;
       return {
+        ...(failed ? { isError: true } : {}),
         content: [
           {
             type: "text",
-            text: formatToolResult(result),
+            text: formatCompact(result, { fullTrace: args.fullTrace === true }),
           },
         ],
       };

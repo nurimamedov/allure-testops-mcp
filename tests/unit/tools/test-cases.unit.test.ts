@@ -9,7 +9,10 @@ import {
   expectToolHandlerParity,
 } from "../tool-test-helpers.js";
 
-vi.mock("../../../src/api/test-cases.js", () => ({
+vi.mock("../../../src/api/test-cases.js", async (importOriginal) => ({
+  normalizeCustomFieldBulkAddPayload: (
+    (await importOriginal()) as typeof import("../../../src/api/test-cases.js")
+  ).normalizeCustomFieldBulkAddPayload,
   listTestCases: vi.fn(),
   searchTestCases: vi.fn(),
   getTestCase: vi.fn(),
@@ -43,6 +46,8 @@ describe("createTestCaseTools", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(api.getTestCaseCustomFields).mockReset();
+    client.get.mockReset();
   });
 
   it("defines tool schemas and handlers for every test case tool", () => {
@@ -232,12 +237,11 @@ describe("createTestCaseTools", () => {
     ).rejects.toThrow('"links[0].url" must be a non-empty string.');
   });
 
-  it("custom-field handlers resolve project id and validate required customFieldId", async () => {
+  it("custom-field read handlers resolve project id and validate required customFieldId", async () => {
     const bundle = createTestCaseTools(client as never);
     vi.mocked(api.listProjectCustomFields).mockResolvedValueOnce([]);
     vi.mocked(api.listCustomFieldValues).mockResolvedValueOnce([]);
     vi.mocked(api.getTestCaseCustomFields).mockResolvedValueOnce([]);
-    vi.mocked(api.setTestCaseCustomFields).mockResolvedValueOnce({});
 
     await bundle.handlers.list_project_custom_fields({ query: "severity" });
     await expect(bundle.handlers.list_custom_field_values({})).rejects.toThrow(
@@ -245,41 +249,36 @@ describe("createTestCaseTools", () => {
     );
     await bundle.handlers.list_custom_field_values({ customFieldId: 5 });
     await bundle.handlers.get_test_case_custom_fields({ testCaseId: 9 });
-    await bundle.handlers.set_test_case_custom_fields({ testCaseId: 9, payload: [] });
 
-    expect(api.listProjectCustomFields).toHaveBeenCalledWith(client, defaultProjectId, {
-      query: "severity",
-      page: undefined,
-      size: undefined,
-      sort: undefined,
-    });
-    expect(api.listCustomFieldValues).toHaveBeenCalledWith(client, defaultProjectId, 5, {
-      query: undefined,
-      global: undefined,
-      testCaseSearch: undefined,
-      page: undefined,
-      size: undefined,
-      sort: undefined,
-    });
+    expect(api.listProjectCustomFields).toHaveBeenCalledWith(client, defaultProjectId, expect.objectContaining({ query: "severity" }));
+    expect(api.listCustomFieldValues).toHaveBeenCalledWith(client, defaultProjectId, 5, expect.any(Object));
     expect(api.getTestCaseCustomFields).toHaveBeenCalledWith(client, 9, defaultProjectId);
-    expect(api.setTestCaseCustomFields).toHaveBeenCalledWith(client, defaultProjectId, 9, []);
   });
 
-  it("remove_test_case_custom_fields calls bulk cfv/remove API", async () => {
+  it("set_test_case_custom_fields rejects an empty payload before any write", async () => {
     const bundle = createTestCaseTools(client as never);
+    await expect(bundle.handlers.set_test_case_custom_fields({ testCaseId: 9, payload: [] })).rejects.toThrow(
+      "at least one custom field value",
+    );
+    expect(api.bulkSetTestCaseCustomFields).not.toHaveBeenCalled();
+    expect(api.removeCustomFieldsFromTestCases).not.toHaveBeenCalled();
+  });
+
+  it("remove_test_case_custom_fields snapshots, removes and verifies", async () => {
+    const bundle = createTestCaseTools(client as never);
+    vi.mocked(api.getTestCaseCustomFields)
+      .mockResolvedValueOnce([{ id: 7, name: "Old", customField: { id: -2 } }])
+      .mockResolvedValueOnce([]);
     vi.mocked(api.removeCustomFieldsFromTestCases).mockResolvedValueOnce({});
 
-    await bundle.handlers.remove_test_case_custom_fields({
-      testCaseId: 100,
-      customFieldId: -2,
-    });
+    const report = (await bundle.handlers.remove_test_case_custom_fields({ testCaseId: 100, customFieldId: -2 })) as {
+      ok: boolean;
+      snapshot: Record<number, Record<number, unknown[]>>;
+    };
 
-    expect(api.removeCustomFieldsFromTestCases).toHaveBeenCalledWith(
-      client,
-      defaultProjectId,
-      [100],
-      [-2],
-    );
+    expect(api.removeCustomFieldsFromTestCases).toHaveBeenCalledWith(client, defaultProjectId, [100], [-2]);
+    expect(report.ok).toBe(true);
+    expect(report.snapshot[100][-2]).toEqual([{ id: 7, name: "Old" }]);
   });
 
   it("remove_test_case_custom_fields validates required ids", async () => {
@@ -294,47 +293,65 @@ describe("createTestCaseTools", () => {
     ).rejects.toThrow('Either "customFieldId" or "customFieldIds" must be provided');
   });
 
-  it("bulk_set_test_case_custom_fields in replace mode removes then adds", async () => {
+  it("bulk_set replace mode validates before writing and does not remove on invalid value", async () => {
     const bundle = createTestCaseTools(client as never);
+    client.get.mockImplementation(async (path: string) =>
+      path === "/api/cf/-2" ? { id: -2, name: "Feature" } : { id: 55, customField: { id: -9 } },
+    );
+
+    await expect(
+      bundle.handlers.bulk_set_test_case_custom_fields({
+        testCaseIds: [10, 20],
+        payload: [{ customField: { id: -2 }, values: [{ id: 55 }] }],
+      }),
+    ).rejects.toThrow("validation");
+    expect(api.removeCustomFieldsFromTestCases).not.toHaveBeenCalled();
+    expect(api.bulkSetTestCaseCustomFields).not.toHaveBeenCalled();
+  });
+
+  it("bulk_set replace mode removes, adds and reports read-back mismatches", async () => {
+    const bundle = createTestCaseTools(client as never);
+    client.get.mockImplementation(async (path: string) =>
+      path === "/api/cf/-2" ? { id: -2 } : { id: 30, customField: { id: -2 } },
+    );
+    const before = [{ id: 7, name: "Old", customField: { id: -2 } }];
+    const after = [{ id: 30, name: "New", customField: { id: -2 } }];
+    vi.mocked(api.getTestCaseCustomFields)
+      .mockResolvedValueOnce(before)
+      .mockResolvedValueOnce(before)
+      .mockResolvedValueOnce(after)
+      .mockResolvedValueOnce(before);
     vi.mocked(api.removeCustomFieldsFromTestCases).mockResolvedValueOnce({});
     vi.mocked(api.bulkSetTestCaseCustomFields).mockResolvedValueOnce({});
 
-    await bundle.handlers.bulk_set_test_case_custom_fields({
+    const report = (await bundle.handlers.bulk_set_test_case_custom_fields({
       testCaseIds: [10, 20],
-      payload: [{ customField: { id: -2 }, values: [{ name: "Insights" }] }],
-    });
+      payload: [{ customField: { id: -2 }, values: [{ id: 30 }] }],
+    })) as { ok: boolean; verified: number; mismatches: Array<{ testCaseId: number }> };
 
-    expect(api.removeCustomFieldsFromTestCases).toHaveBeenCalledWith(
-      client,
-      defaultProjectId,
-      [10, 20],
-      [-2],
-    );
-    expect(api.bulkSetTestCaseCustomFields).toHaveBeenCalledWith(
-      client,
-      defaultProjectId,
-      [10, 20],
-      [{ customField: { id: -2 }, values: [{ name: "Insights" }] }],
-    );
+    expect(api.removeCustomFieldsFromTestCases).toHaveBeenCalledWith(client, defaultProjectId, [10, 20], [-2]);
+    expect(api.bulkSetTestCaseCustomFields).toHaveBeenCalledWith(client, defaultProjectId, [10, 20], [
+      { customField: { id: -2 }, values: [{ id: 30 }] },
+    ]);
+    expect(report.ok).toBe(false);
+    expect(report.verified).toBe(1);
+    expect(report.mismatches).toHaveLength(1);
   });
 
-  it("bulk_set_test_case_custom_fields in add mode skips remove", async () => {
+  it("bulk_set add mode skips remove", async () => {
     const bundle = createTestCaseTools(client as never);
+    client.get.mockResolvedValue({ id: -2 });
+    vi.mocked(api.getTestCaseCustomFields).mockResolvedValue([{ id: 1, name: "Insights", customField: { id: -2 } }]);
     vi.mocked(api.bulkSetTestCaseCustomFields).mockResolvedValueOnce({});
 
-    await bundle.handlers.bulk_set_test_case_custom_fields({
+    const report = (await bundle.handlers.bulk_set_test_case_custom_fields({
       testCaseId: 10,
       mode: "add",
       payload: [{ customField: { id: -2 }, values: [{ name: "Insights" }] }],
-    });
+    })) as { ok: boolean };
 
     expect(api.removeCustomFieldsFromTestCases).not.toHaveBeenCalled();
-    expect(api.bulkSetTestCaseCustomFields).toHaveBeenCalledWith(
-      client,
-      defaultProjectId,
-      [10],
-      [{ customField: { id: -2 }, values: [{ name: "Insights" }] }],
-    );
+    expect(report.ok).toBe(true);
   });
 
   it("delete_custom_field_value calls API with valueId", async () => {
@@ -355,42 +372,53 @@ describe("createTestCaseTools", () => {
     expect(api.renameCustomFieldValue).toHaveBeenCalledWith(client, 1234, "New Name");
   });
 
-  it("merge_custom_field_values reassigns test cases and deletes source", async () => {
+  it("merge_custom_field_values appends target, verifies, then deletes source", async () => {
     const bundle = createTestCaseTools(client as never);
-    vi.mocked(api.searchTestCases).mockResolvedValueOnce({
-      content: [{ id: 100 }, { id: 200 }],
+    client.get.mockImplementation(async (path: string) => {
+      if (path === "/api/cf/-2") return { id: -2, name: "Feature" };
+      if (path === "/api/cfv/10") return { id: 10, name: "Old \"x\"", customField: { id: -2 } };
+      return { id: 20, name: "New", customField: { id: -2 } };
     });
-    vi.mocked(api.removeCustomFieldsFromTestCases).mockResolvedValueOnce({});
+    vi.mocked(api.searchTestCases).mockResolvedValueOnce({ content: [{ id: 100 }, { id: 200 }], last: true });
     vi.mocked(api.bulkSetTestCaseCustomFields).mockResolvedValueOnce({});
+    vi.mocked(api.getTestCaseCustomFields).mockResolvedValue([{ id: 20, name: "New", customField: { id: -2 } }]);
     vi.mocked(api.deleteCustomFieldValue).mockResolvedValueOnce({});
 
-    const result = await bundle.handlers.merge_custom_field_values({
+    const result = (await bundle.handlers.merge_custom_field_values({
       customFieldId: -2,
       sourceValueId: 10,
       targetValueId: 20,
-    });
+    })) as { ok: boolean; testCasesReassigned: number };
 
-    expect(api.searchTestCases).toHaveBeenCalled();
-    expect(api.removeCustomFieldsFromTestCases).toHaveBeenCalledWith(
-      client,
-      defaultProjectId,
-      [100, 200],
-      [-2],
-    );
-    expect(api.bulkSetTestCaseCustomFields).toHaveBeenCalledWith(
-      client,
-      defaultProjectId,
-      [100, 200],
-      [{ customField: { id: -2 }, values: [{ id: 20 }] }],
-    );
+    expect(api.searchTestCases).toHaveBeenCalledWith(client, defaultProjectId, 'cf["Feature"] = "Old \\"x\\""', {
+      page: 0,
+      size: 500,
+    });
+    expect(api.removeCustomFieldsFromTestCases).not.toHaveBeenCalled();
     expect(api.deleteCustomFieldValue).toHaveBeenCalledWith(client, 10);
-    expect(result).toEqual({
-      merged: true,
-      testCasesReassigned: 2,
+    expect(result.ok).toBe(true);
+    expect(result.testCasesReassigned).toBe(2);
+  });
+
+  it("merge_custom_field_values keeps the source value when verification fails", async () => {
+    const bundle = createTestCaseTools(client as never);
+    client.get.mockImplementation(async (path: string) => {
+      if (path === "/api/cf/-2") return { id: -2, name: "Feature" };
+      return { id: path.endsWith("10") ? 10 : 20, name: "v", customField: { id: -2 } };
+    });
+    vi.mocked(api.searchTestCases).mockResolvedValueOnce({ content: [{ id: 100 }], last: true });
+    vi.mocked(api.bulkSetTestCaseCustomFields).mockResolvedValueOnce({});
+    vi.mocked(api.getTestCaseCustomFields).mockResolvedValue([]);
+
+    const result = (await bundle.handlers.merge_custom_field_values({
+      customFieldId: -2,
       sourceValueId: 10,
       targetValueId: 20,
-      sourceDeleted: true,
-    });
+    })) as { ok: boolean; sourceDeleted: boolean };
+
+    expect(result.ok).toBe(false);
+    expect(result.sourceDeleted).toBe(false);
+    expect(api.deleteCustomFieldValue).not.toHaveBeenCalled();
   });
 
   it("search_test_cases_by_missing_field builds RQL query", async () => {
