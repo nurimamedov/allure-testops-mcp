@@ -81,7 +81,15 @@ describe("compact", () => {
     });
   });
 
+  it("keeps the first frames when no application packages are configured", () => {
+    vi.stubEnv("ALLURE_APP_PACKAGES", "");
+    const trace = ["java.lang.IllegalStateException: boom", "\tat a.B.c(B.java:1)", "\tat d.E.f(E.java:2)"].join("\n");
+    expect(compactTrace(trace, 1)).toBe("java.lang.IllegalStateException: boom\nat a.B.c(B.java:1)\n… 1 frames omitted (fullTrace: true for all)");
+    vi.unstubAllEnvs();
+  });
+
   it("cuts traces to the head line and application frames", () => {
+    vi.stubEnv("ALLURE_APP_PACKAGES", "com.example");
     const trace = [
       "org.apache.http.conn.ConnectTimeoutException: Connect to host:16180 timed out",
       "\tat org.apache.http.Foo.bar(Foo.java:1)",
@@ -91,6 +99,7 @@ describe("compact", () => {
     expect(compactTrace(trace)).toBe(
       "org.apache.http.conn.ConnectTimeoutException: Connect to host:16180 timed out\nat com.example.test.Util.create(Util.kt:224)\n… 2 frames omitted (fullTrace: true for all)",
     );
+    vi.unstubAllEnvs();
   });
 });
 

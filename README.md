@@ -80,6 +80,7 @@ ALLURE_TOKEN=your-api-token
 - `ALLURE_TOKEN` required
 - `ALLURE_PROJECT_ID` optional
 - `ALLURE_API_PREFIX` optional (default `/api`; some instances serve the API under `/api/rs`)
+- `ALLURE_APP_PACKAGES` optional, comma-separated package prefixes of your application (for example `com.acme`); compact stack traces keep only frames from these packages. Without it the first frames are kept
 - `ALLURE_MCP_AUDIT_LOG` optional path of the write audit log
 
 If `ALLURE_PROJECT_ID` is not set, tools that require project scope must receive:

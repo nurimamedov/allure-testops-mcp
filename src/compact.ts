@@ -6,13 +6,20 @@ export interface CompactOptions {
   traceFrames?: number;
 }
 
-const APP_FRAME = /\bcom\.example\./;
+// Frames from these packages are kept, e.g. ALLURE_APP_PACKAGES="com.acme,org.acme".
+// Without it the first stack frames are kept as they are.
+function appFrame(): RegExp {
+  const packages = (process.env.ALLURE_APP_PACKAGES ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (packages.length === 0) return /^\s*at /;
+  return new RegExp(`\\b(?:${packages.map((p) => p.replace(/\./g, "\\.")).join("|")})\\.`);
+}
 
 export function compactTrace(trace: string, frames = 8): string {
   const lines = trace.split("\n");
   const head = lines[0] ?? "";
   const causes = lines.filter((line) => /^\s*Caused by:/.test(line));
-  const app = lines.filter((line) => APP_FRAME.test(line)).slice(0, frames);
+  const frame = appFrame();
+  const app = lines.filter((line) => frame.test(line)).slice(0, frames);
   const omitted = lines.length - 1 - causes.length - app.length;
   return [head, ...causes, ...app.map((line) => line.trim()), omitted > 0 ? `… ${omitted} frames omitted (fullTrace: true for all)` : ""]
     .filter((line) => line.length > 0)
