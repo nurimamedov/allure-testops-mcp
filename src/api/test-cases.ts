@@ -153,6 +153,11 @@ export function getTestCaseScenario(client: AllureApiClient, id: number): Promis
   return client.get(`/api/testcase/${id}/scenario`);
 }
 
+/** Edit log of a test case, newest first. */
+export function getTestCaseChanges(client: AllureApiClient, testCaseId: number, size: number): Promise<unknown> {
+  return client.get("/api/testcase/audit", { testCaseId, size, sort: "timestamp,desc" });
+}
+
 export function getTestCaseTags(client: AllureApiClient, testCaseId: number): Promise<unknown> {
   return client.get(`/api/testcase/${testCaseId}/tag`);
 }

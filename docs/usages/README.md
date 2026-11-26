@@ -17,6 +17,7 @@ This directory contains end-user setup and usage guides for `allure-testops-mcp`
 - [Examples Index](./examples/README.md)
 - [System Prompt Template (Token-Saving)](./examples/system-prompt-template.md)
 - [Test Cases](./examples/test-cases.md)
+- [Разбор запусков и попыток (RU)](./examples/launch-analysis.ru.md)
 - [Launches](./examples/launches.md)
 - [Test Results](./examples/test-results.md)
 - [Test Plans](./examples/test-plans.md)

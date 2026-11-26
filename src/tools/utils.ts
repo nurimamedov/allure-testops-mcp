@@ -203,3 +203,31 @@ export function projectPage(page: unknown, fields: string[] | undefined, default
     ),
   };
 }
+
+export type TestCaseChange = { changeId?: number; date?: string; user?: string; action?: string; fields: string[] };
+
+/** Edit log rows (GET /testcase/audit) reduced to who changed which fields and when; diffs with old and new text are dropped. */
+export function summarizeTestCaseChanges(page: unknown): TestCaseChange[] {
+  const rows = Array.isArray(page) ? page : ((page as { content?: unknown[] } | undefined)?.content ?? []);
+  return rows.map((raw) => {
+    const row = (raw ?? {}) as {
+      id?: number;
+      timestamp?: number;
+      username?: string;
+      actionType?: string;
+      data?: Array<{ type?: string; diff?: Record<string, unknown> }>;
+    };
+    const data = Array.isArray(row.data) ? row.data : [];
+    const fields = data.flatMap((item) => {
+      const keys = Object.keys(item?.diff ?? {});
+      return keys.length > 0 ? keys : item?.type ? [item.type] : [];
+    });
+    return {
+      changeId: row.id,
+      date: typeof row.timestamp === "number" ? new Date(row.timestamp).toISOString() : undefined,
+      user: row.username,
+      action: row.actionType,
+      fields: [...new Set(fields)],
+    };
+  });
+}

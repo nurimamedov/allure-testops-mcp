@@ -35,6 +35,7 @@ import {
   getRequiredString,
   pickPagination,
   resolveProjectId,
+  summarizeTestCaseChanges,
 } from "./utils.js";
 
 type ToolObject = Record<string, unknown>;
@@ -342,6 +343,21 @@ export function createTestCaseTools(
         type: "object" as const,
         properties: { id: { type: "number" } },
         required: ["id"],
+      },
+    },
+    {
+      name: "get_test_case_changes",
+      description:
+        "Edit log of a test case, newest first: changeId, date, user, action and the changed fields (scenario = steps). " +
+        "changes[0].changeId is the version marker of the card: lastModifiedDate does not move on step-only edits. " +
+        "This is not the run history (get_test_case_history) and not this server's write log (list_recent_writes).",
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          testCaseId: { type: "number" },
+          size: { type: "number", description: "Number of latest changes, 1-50. Default 1." },
+        },
+        required: ["testCaseId"],
       },
     },
     {
@@ -700,6 +716,12 @@ export function createTestCaseTools(
     get_test_case_scenario: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       return api.getTestCaseScenario(client, getRequiredId(args));
+    },
+    get_test_case_changes: async (rawArgs: unknown) => {
+      const args = asObject(rawArgs);
+      const testCaseId = getRequiredId(args, "testCaseId");
+      const size = Math.min(Math.max(Math.trunc(getOptionalNumber(args, "size") ?? 1), 1), 50);
+      return { testCaseId, changes: summarizeTestCaseChanges(await api.getTestCaseChanges(client, testCaseId, size)) };
     },
     get_test_case_tags: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

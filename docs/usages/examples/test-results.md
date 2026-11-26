@@ -1,5 +1,7 @@
 # Test Results Example
 
+For final outcomes, exact attempts and compact result lists, see [Разбор запусков и попыток (RU)](./launch-analysis.ru.md).
+
 ## Example User Prompt
 
 `Show failed test results from launch 9981 and assign one to qa.user.`
@@ -34,7 +36,7 @@ Search across project:
   "name": "search_test_results",
   "arguments": {
     "projectId": 37,
-    "rql": "status == FAILED",
+    "rql": "status = \"failed\"",
     "page": 0,
     "size": 20
   }

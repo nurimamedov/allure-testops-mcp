@@ -101,6 +101,7 @@ describe("triage helpers", () => {
     const normalized = normalizeMessage(message);
     expect(normalized).toBe("Connect to app-tests.example.com:16180 timed out");
     expect(classifyFailure(normalized)).toBe("infra");
+    expect(classifyFailure("expected HTTP 503 but got 200")).toBe("product_or_test");
     expect(classifyFailure("expected status 200 but was 400")).toBe("product_or_test");
     expect(normalizeMessage("order 123456 failed at 2026-10-19T12:00:00Z")).toBe("order <n> failed at <ts>");
   });
@@ -110,14 +111,21 @@ describe("triage helpers", () => {
     client.get.mockImplementation(async (path: string) => {
       if (path === "/api/launch/7") return { id: 7, name: "L", projectId: 7 };
       if (path === "/api/launch/7/statistic") return [{ status: "failed", count: 3 }];
-      if (path === "/api/testresult/__search")
-        return { content: [{ id: 1, name: "a" }, { id: 2, name: "b" }, { id: 3, name: "c" }], last: true, totalElements: 3 };
-      const id = Number(path.split("/").pop());
-      return { message: id === 3 ? "expected 200 but was 500" : "Connect to h:1 timed out", testCaseId: id * 10 };
+      if (path === "/api/testresult/__search") return { totalElements: 36 };
+      if (path === "/api/testresult") return { content: [
+        { id: 1, status: "failed", message: "Connect to h:1 timed out", trace: "connection error" },
+        { id: 2, status: "failed", message: "Connect to h:1 timed out" },
+        { id: 3, status: "failed", message: "expected HTTP 503 but got 200" },
+        { id: 4, status: "passed" },
+      ], last: true, totalElements: 4 };
+      throw new Error(path);
     });
     const result = (await createInsightTools(client as never).handlers.triage_launch({ launchId: 7 })) as {
       groups: Array<{ count: number; tag: string }>;
     };
+    expect(result).toMatchObject({ matching: 3, analyzed: 3, attempts: { nonFinalMatching: 33 }, complete: true });
+    expect(result.groups[0]).toMatchObject({ trace: "connection error" });
+    expect(result.groups[1]).toMatchObject({ samples: [{ evidence: "expected HTTP 503 but got 200", actualHttpStatus: 200 }] });
     expect(result.groups.map((g) => [g.count, g.tag])).toEqual([
       [2, "infra"],
       [1, "product_or_test"],
@@ -129,17 +137,21 @@ describe("triage helpers", () => {
     const { AllureApiError } = await import("../../src/errors.js");
     client.get.mockImplementation(async (path: string, query?: Record<string, unknown>) => {
       if (path === "/api/testcase/5") return { id: 5, projectId: 7, name: "PROJ-8390 case", description: "[spec](https://confluence.example.com/pages/viewpage.action?pageId=100200300)" };
-      if (path === "/api/testresult/__search") {
-        if (String(query?.rql).includes("launch = 9")) throw new AllureApiError({ kind: "forbidden", method: "GET", path, status: 403, message: "Forbidden" });
-        return { content: [{ id: 50 }] };
+      if (path === "/api/testresult") {
+        if (query?.launchId === 9) throw new AllureApiError({ kind: "forbidden", method: "GET", path, status: 403, message: "Forbidden" });
+        return { content: [{ id: 50, testCaseId: 5, manual: true, status: null }], last: true };
       }
       if (path === "/api/testresult/50") return { id: 50, status: null, manual: true };
+      if (path === "/api/testcase/audit")
+        return { content: [{ id: 901, timestamp: 0, username: "Analyst.Name", actionType: "update", data: [{ diff: { scenario: {} } }] }] };
       return { content: [] };
     });
     const tools = createInsightTools(client as never).handlers;
     const forbidden = (await tools.get_case_bundle({ testCaseId: 5, launchId: 9 })) as Record<string, any>;
     expect(forbidden.result.access).toBe("forbidden");
     expect(forbidden.references).toEqual({ confluencePageIds: ["100200300"], jiraKeys: ["PROJ-8390"] });
+    expect(forbidden.lastChange).toMatchObject({ changeId: 901, fields: ["scenario"] });
+    expect(client.get).toHaveBeenCalledWith("/api/testcase/audit", { testCaseId: 5, size: 1, sort: "timestamp,desc" });
     const absent = (await tools.get_case_bundle({ testCaseId: 5, launchId: 1 })) as Record<string, any>;
     expect(absent.result).toMatchObject({ access: "ok", execution: "absent", status: null, manual: true });
   });

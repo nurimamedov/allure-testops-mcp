@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-03-02T23:51:53.187Z",
-  "totalTools": 47,
+  "generatedAt": "2026-11-21T10:44:39.166Z",
+  "totalTools": 63,
   "categories": [
     {
       "name": "Test Cases",
@@ -24,6 +24,13 @@
               "filterId": {
                 "type": "number"
               },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Fields per test case; default id, name, automated, testLayer, status, tags, deleted, createdDate. [\"*\"] = full DTO (≈5 KB each)."
+              },
               "page": {
                 "type": "number"
               },
@@ -41,7 +48,7 @@
         },
         {
           "name": "search_test_cases",
-          "description": "Search test cases by AQL query.",
+          "description": "Search test cases by AQL. AQL (verified on this instance): contains is `~=` (plain `~` is invalid); equality `=` / `!=`; lists use square brackets: `id in [1, 2]`, `tag in [\"smoke\"]` (parentheses are invalid); custom fields by NAME only: `cf[\"Section1\"] = \"x\"`, unset: `cf[\"Section1\"] is null` (or `is empty`); `cf[57]` by id is invalid; combine with `and` / `or` / `not`. Test case fields: name, id, tag, layer (e.g. layer = \"Automated\"), status (e.g. status = \"Active\"), createdDate (epoch ms). Launch fields: name, createdDate. Test result fields: launch, status (\"failed\", \"broken\", \"passed\", ...), testCase. Examples: name ~= \"продукт\" | name ~= \"продукт\" and tag = \"1.13.0\" | id in [885905, 566481] | cf[\"Section1\"] is null | layer = \"Automated\" and status = \"Active\". Use page/size for pagination.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -53,13 +60,23 @@
                 "description": "Project name (alternative to projectId)."
               },
               "rql": {
-                "type": "string"
+                "type": "string",
+                "description": "AQL query, e.g. name ~= \"login\" and tag = \"smoke\". Plain ~ is auto-rewritten to ~=."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Fields per test case; default id, name, automated, testLayer, status, tags, deleted, createdDate. [\"*\"] = full DTO (≈5 KB each)."
               },
               "page": {
-                "type": "number"
+                "type": "number",
+                "description": "Page number (0-based)."
               },
               "size": {
-                "type": "number"
+                "type": "number",
+                "description": "Page size (default varies by server)."
               },
               "sort": {
                 "type": "array",
@@ -90,38 +107,606 @@
         },
         {
           "name": "create_test_case",
-          "description": "Create a new test case. payload.projectId defaults to ALLURE_PROJECT_ID env when omitted. payload.customFields supports values like { customField: { id }, id, name }.",
+          "description": "Create a new test case (POST /testcase, TestCaseCreateDto). Pass DTO fields as arguments. Required: name, projectId (Project ID; defaults to ALLURE_PROJECT_ID when omitted.). Unknown fields and wrong types are rejected before any request.",
           "inputSchema": {
             "type": "object",
             "properties": {
+              "projectId": {
+                "type": "integer",
+                "description": "Project ID; defaults to ALLURE_PROJECT_ID when omitted."
+              },
+              "name": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "precondition": {
+                "type": "string"
+              },
+              "expectedResult": {
+                "type": "string"
+              },
+              "deleted": {
+                "type": "boolean"
+              },
+              "automated": {
+                "type": "boolean"
+              },
+              "external": {
+                "type": "boolean"
+              },
+              "testLayerId": {
+                "type": "integer",
+                "description": "Test layer ID (see set_test_case_layer for name lookup)."
+              },
+              "statusId": {
+                "type": "integer",
+                "description": "Workflow status ID."
+              },
+              "workflowId": {
+                "type": "integer"
+              },
+              "scenario": {
+                "type": "object",
+                "properties": {
+                  "testResultId": {
+                    "type": "integer"
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "contentLength": {
+                          "type": "integer"
+                        },
+                        "contentType": {
+                          "type": "string"
+                        },
+                        "entity": {
+                          "type": "string"
+                        },
+                        "missed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "entity"
+                      ]
+                    }
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "keyword": {
+                          "type": "string"
+                        },
+                        "expectedResult": {
+                          "type": "string"
+                        },
+                        "attachments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "contentLength": {
+                                "type": "integer"
+                              },
+                              "contentType": {
+                                "type": "string"
+                              },
+                              "entity": {
+                                "type": "string"
+                              },
+                              "missed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "entity"
+                            ]
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "keyword": {
+                                "type": "string"
+                              },
+                              "expectedResult": {
+                                "type": "string"
+                              },
+                              "attachments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "missed": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "steps": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "keyword": {
+                                      "type": "string"
+                                    },
+                                    "expectedResult": {
+                                      "type": "string"
+                                    },
+                                    "attachments": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "steps": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "customFields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "customField": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Custom field values like { customField: { id }, id, name }."
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same TestCaseCreateDto fields as one object (projectId, name, fullName, description, precondition, expectedResult, deleted, automated, external, testLayerId, statusId, workflowId, scenario, tags, links, customFields, members). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
-            "required": [
-              "payload"
-            ]
+            "additionalProperties": false
           }
         },
         {
           "name": "update_test_case",
-          "description": "Update an existing test case. payload.customFields supports values like { customField: { id }, id, name }.",
+          "description": "Update an existing test case (PATCH /testcase/{id}, TestCasePatchDto). Send only the fields that change. WARNING: customFields, tags, links and members REPLACE the whole list — anything not included is removed. To update a single custom field safely, use set_test_case_custom_fields or bulk_set_test_case_custom_fields instead; for layer/status prefer set_test_case_layer / set_test_case_status.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
-                "type": "number"
+                "type": "number",
+                "description": "ID of the entity to update."
+              },
+              "name": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "precondition": {
+                "type": "string"
+              },
+              "expectedResult": {
+                "type": "string"
+              },
+              "deleted": {
+                "type": "boolean"
+              },
+              "automated": {
+                "type": "boolean"
+              },
+              "external": {
+                "type": "boolean"
+              },
+              "testLayerId": {
+                "type": "integer"
+              },
+              "statusId": {
+                "type": "integer"
+              },
+              "workflowId": {
+                "type": "integer"
+              },
+              "scenario": {
+                "type": "object",
+                "properties": {
+                  "testResultId": {
+                    "type": "integer"
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "contentLength": {
+                          "type": "integer"
+                        },
+                        "contentType": {
+                          "type": "string"
+                        },
+                        "entity": {
+                          "type": "string"
+                        },
+                        "missed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "entity"
+                      ]
+                    }
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "keyword": {
+                          "type": "string"
+                        },
+                        "expectedResult": {
+                          "type": "string"
+                        },
+                        "attachments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "contentLength": {
+                                "type": "integer"
+                              },
+                              "contentType": {
+                                "type": "string"
+                              },
+                              "entity": {
+                                "type": "string"
+                              },
+                              "missed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "entity"
+                            ]
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "keyword": {
+                                "type": "string"
+                              },
+                              "expectedResult": {
+                                "type": "string"
+                              },
+                              "attachments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "missed": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "steps": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "keyword": {
+                                      "type": "string"
+                                    },
+                                    "expectedResult": {
+                                      "type": "string"
+                                    },
+                                    "attachments": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "steps": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
+              },
+              "customFields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "customField": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Custom field values like { customField: { id }, id, name }. Replaces the whole list on the entity. Prefer set_test_case_custom_fields."
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
               },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same TestCasePatchDto fields as one object (name, fullName, description, precondition, expectedResult, deleted, automated, external, testLayerId, statusId, workflowId, scenario, tags, links, customFields, members). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
             "required": [
-              "id",
-              "payload"
-            ]
+              "id"
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -297,6 +882,25 @@
             },
             "required": [
               "id"
+            ]
+          }
+        },
+        {
+          "name": "get_test_case_changes",
+          "description": "Edit log of a test case, newest first: changeId, date, user, action and the changed fields (scenario = steps). changes[0].changeId is the version marker of the card: lastModifiedDate does not move on step-only edits. This is not the run history (get_test_case_history) and not this server's write log (list_recent_writes).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "testCaseId": {
+                "type": "number"
+              },
+              "size": {
+                "type": "number",
+                "description": "Number of latest changes, 1-50. Default 1."
+              }
+            },
+            "required": [
+              "testCaseId"
             ]
           }
         },
@@ -487,7 +1091,7 @@
         },
         {
           "name": "set_test_case_custom_fields",
-          "description": "Add custom field values for a test case via bulk API. Supports grouped values [{ customField: { id }, values: [{ id|name }] }] and flat values [{ id|name, customField: { id } }].",
+          "description": "Add custom field values for a test case via bulk API. NOTE: This ADDS values without removing existing ones. For multi-select fields, the test case may end up with both old and new values. To replace values, use remove_test_case_custom_fields first, then this tool. Or use bulk_set_test_case_custom_fields with mode=\"replace\". Supports grouped values [{ customField: { id }, values: [{ id|name }] }] and flat values [{ id|name, customField: { id } }].",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -513,6 +1117,243 @@
               "payload"
             ]
           }
+        },
+        {
+          "name": "remove_test_case_custom_fields",
+          "description": "Remove custom field values from one or multiple test cases via bulk API. Pass the custom field IDs whose values should be cleared from the specified test cases.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "number"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "Project name (alternative to projectId)."
+              },
+              "testCaseId": {
+                "type": "number",
+                "description": "Single test case ID."
+              },
+              "testCaseIds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "Multiple test case IDs."
+              },
+              "customFieldId": {
+                "type": "number",
+                "description": "Single custom field ID to clear."
+              },
+              "customFieldIds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "Multiple custom field IDs to clear."
+              }
+            }
+          }
+        },
+        {
+          "name": "bulk_set_test_case_custom_fields",
+          "description": "Set custom field values on multiple test cases at once. When mode is \"replace\" (default), existing values for the specified fields are removed before adding new ones, preventing unintended data accumulation. Verified write: the payload, fields and value ids are validated before any change, current values are snapshotted, and every test case is read back; the result reports ok, mismatches and the snapshot for manual restore. At most 200 test cases per call. When mode is \"add\", values are added without removing existing ones. Payload format: [{ customField: { id }, values: [{ id|name }] }] or [{ id|name, customField: { id } }].",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "number"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "Project name (alternative to projectId)."
+              },
+              "testCaseId": {
+                "type": "number",
+                "description": "Single test case ID."
+              },
+              "testCaseIds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "Multiple test case IDs."
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "replace",
+                  "add"
+                ],
+                "description": "\"replace\" (default): removes existing values for the specified fields before adding. \"add\": appends without removing."
+              },
+              "payload": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "required": [
+              "payload"
+            ]
+          }
+        },
+        {
+          "name": "delete_custom_field_value",
+          "description": "Delete a custom field value definition. The value must not be in use by any test cases. Use this to clean up orphaned values after reorganizing test cases.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "valueId": {
+                "type": "number",
+                "description": "The ID of the custom field value to delete."
+              }
+            },
+            "required": [
+              "valueId"
+            ]
+          }
+        },
+        {
+          "name": "rename_custom_field_value",
+          "description": "Rename a custom field value. All test cases using this value will automatically reflect the new name.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "valueId": {
+                "type": "number",
+                "description": "The ID of the custom field value to rename."
+              },
+              "name": {
+                "type": "string",
+                "description": "The new name for the value."
+              }
+            },
+            "required": [
+              "valueId",
+              "name"
+            ]
+          }
+        },
+        {
+          "name": "set_test_case_layer",
+          "description": "Set a test case's test layer by id or exact name (e.g. \"Automated\"); reads back and reports before/after.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "testCaseId": {
+                "type": "number"
+              },
+              "layerId": {
+                "type": "number"
+              },
+              "layerName": {
+                "type": "string",
+                "description": "Exact layer name, resolved via /testlayer/suggest."
+              }
+            },
+            "required": [
+              "testCaseId"
+            ]
+          }
+        },
+        {
+          "name": "set_test_case_status",
+          "description": "Set a test case's workflow status by id or exact name (e.g. \"Active\"); reads back and reports before/after.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "testCaseId": {
+                "type": "number"
+              },
+              "statusId": {
+                "type": "number"
+              },
+              "statusName": {
+                "type": "string",
+                "description": "Exact status name, resolved via /status/suggest."
+              }
+            },
+            "required": [
+              "testCaseId"
+            ]
+          }
+        },
+        {
+          "name": "merge_custom_field_values",
+          "description": "Merge two custom field values: add the target value to every test case that has the source value (all pages), verify each test case, and delete the source value only if all were verified. Nothing is removed before that.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "number"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "Project name (alternative to projectId)."
+              },
+              "customFieldId": {
+                "type": "number",
+                "description": "The custom field ID (e.g. -2 for Feature)."
+              },
+              "sourceValueId": {
+                "type": "number",
+                "description": "The value to merge FROM (will be deleted)."
+              },
+              "targetValueId": {
+                "type": "number",
+                "description": "The value to merge INTO (will be kept)."
+              }
+            },
+            "required": [
+              "customFieldId",
+              "sourceValueId",
+              "targetValueId"
+            ]
+          }
+        },
+        {
+          "name": "search_test_cases_by_missing_field",
+          "description": "Find test cases where a specific custom field is not set. Convenience wrapper that builds the RQL query cf[\"FieldName\"] is empty.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "number"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "Project name (alternative to projectId)."
+              },
+              "fieldName": {
+                "type": "string",
+                "description": "The custom field name (e.g. \"Feature\", \"Suite\")."
+              },
+              "additionalRql": {
+                "type": "string",
+                "description": "Optional extra RQL filter to combine with the missing-field condition using AND."
+              },
+              "page": {
+                "type": "number",
+                "description": "Page number (0-based)."
+              },
+              "size": {
+                "type": "number",
+                "description": "Page size."
+              },
+              "sort": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "fieldName"
+            ]
+          }
         }
       ]
     },
@@ -521,10 +1362,18 @@
       "tools": [
         {
           "name": "list_launches",
-          "description": "List launches for a project.",
+          "description": "List launches for a project, newest first by default. branch filters by the branch in the launch name (e.g. \"release/1.19.0\"); withStatistic inlines status counts per launch (no N+1 calls needed).",
           "inputSchema": {
             "type": "object",
             "properties": {
+              "branch": {
+                "type": "string",
+                "description": "Branch as it appears in the launch name, e.g. release/1.19.0."
+              },
+              "withStatistic": {
+                "type": "boolean",
+                "description": "Add per-status counts to every launch."
+              },
               "projectId": {
                 "type": "number"
               },
@@ -555,7 +1404,7 @@
         },
         {
           "name": "search_launches",
-          "description": "Search launches by AQL query.",
+          "description": "Search launches by AQL. AQL (verified on this instance): contains is `~=` (plain `~` is invalid); equality `=` / `!=`; lists use square brackets: `id in [1, 2]`, `tag in [\"smoke\"]` (parentheses are invalid); custom fields by NAME only: `cf[\"Section1\"] = \"x\"`, unset: `cf[\"Section1\"] is null` (or `is empty`); `cf[57]` by id is invalid; combine with `and` / `or` / `not`. Test case fields: name, id, tag, layer (e.g. layer = \"Automated\"), status (e.g. status = \"Active\"), createdDate (epoch ms). Launch fields: name, createdDate. Test result fields: launch, status (\"failed\", \"broken\", \"passed\", ...), testCase. Examples: name ~= \"release/1.19.0\" | createdDate > 1792400000000",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -604,38 +1453,184 @@
         },
         {
           "name": "create_launch",
-          "description": "Create a new launch. payload.projectId defaults to ALLURE_PROJECT_ID env when omitted.",
+          "description": "Create a new launch (POST /launch, LaunchCreateDto). Pass DTO fields as arguments. Required: name, projectId (Project ID; defaults to ALLURE_PROJECT_ID when omitted.). Unknown fields and wrong types are rejected before any request.",
           "inputSchema": {
             "type": "object",
             "properties": {
+              "projectId": {
+                "type": "integer",
+                "description": "Project ID; defaults to ALLURE_PROJECT_ID when omitted."
+              },
+              "name": {
+                "type": "string"
+              },
+              "external": {
+                "type": "boolean"
+              },
+              "autoclose": {
+                "type": "boolean"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "integrationId": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "closed": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same LaunchCreateDto fields as one object (projectId, name, external, autoclose, tags, links, issues). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
-            "required": [
-              "payload"
-            ]
+            "additionalProperties": false
           }
         },
         {
           "name": "update_launch",
-          "description": "Update an existing launch.",
+          "description": "Update an existing launch (PATCH /launch/{id}, LaunchPatchDto). Send only the fields that change; tags, links and issues replace the whole list.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
-                "type": "number"
+                "type": "number",
+                "description": "ID of the entity to update."
+              },
+              "name": {
+                "type": "string"
+              },
+              "external": {
+                "type": "boolean"
+              },
+              "autoclose": {
+                "type": "boolean"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "integrationId": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "closed": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
               },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same LaunchPatchDto fields as one object (name, external, autoclose, tags, links, issues). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
             "required": [
-              "id",
-              "payload"
-            ]
+              "id"
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -773,6 +1768,13 @@
               "filterId": {
                 "type": "number"
               },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Return only the named result fields. Omit for the full listing."
+              },
               "page": {
                 "type": "number"
               },
@@ -793,7 +1795,7 @@
         },
         {
           "name": "search_test_results",
-          "description": "Search test results by AQL query.",
+          "description": "Search test results by AQL. AQL (verified on this instance): contains is `~=` (plain `~` is invalid); equality `=` / `!=`; lists use square brackets: `id in [1, 2]`, `tag in [\"smoke\"]` (parentheses are invalid); custom fields by NAME only: `cf[\"Section1\"] = \"x\"`, unset: `cf[\"Section1\"] is null` (or `is empty`); `cf[57]` by id is invalid; combine with `and` / `or` / `not`. Test case fields: name, id, tag, layer (e.g. layer = \"Automated\"), status (e.g. status = \"Active\"), createdDate (epoch ms). Launch fields: name, createdDate. Test result fields: launch, status (\"failed\", \"broken\", \"passed\", ...), testCase. Examples: launch = 736131 and status = \"failed\" | launch = 736131 and testCase in [885905, 566481]",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -806,6 +1808,13 @@
               },
               "rql": {
                 "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Return only the named result fields. Omit for the full listing."
               },
               "page": {
                 "type": "number"
@@ -827,12 +1836,32 @@
         },
         {
           "name": "get_test_result",
-          "description": "Get a test result by ID.",
+          "description": "Get a test result by ID. Output is compact: no *Html twins, ISO dates, trace cut to app frames unless fullTrace is true.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "number"
+              },
+              "fullTrace": {
+                "type": "boolean",
+                "description": "Return the whole stack trace."
+              },
+              "includeExecution": {
+                "type": "boolean",
+                "description": "Read this attempt’s recorded execution steps, including expected values and attachment metadata when available."
+              },
+              "includeRetries": {
+                "type": "boolean",
+                "description": "Read the page of earlier attempts linked to this result."
+              },
+              "page": {
+                "type": "number",
+                "description": "Retries page, zero-based."
+              },
+              "size": {
+                "type": "number",
+                "description": "Retries per page."
               }
             },
             "required": [
@@ -842,37 +1871,951 @@
         },
         {
           "name": "create_test_result",
-          "description": "Create a new test result.",
+          "description": "Create a new test result (POST /testresult, TestResultCreateDto). Pass DTO fields as arguments. Required: launchId, name, status. Unknown fields and wrong types are rejected before any request.",
           "inputSchema": {
             "type": "object",
             "properties": {
+              "launchId": {
+                "type": "integer"
+              },
+              "testCaseId": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "failed",
+                  "broken",
+                  "passed",
+                  "skipped",
+                  "unknown"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "trace": {
+                "type": "string"
+              },
+              "start": {
+                "type": "integer",
+                "description": "Epoch milliseconds."
+              },
+              "stop": {
+                "type": "integer",
+                "description": "Epoch milliseconds."
+              },
+              "duration": {
+                "type": "integer",
+                "description": "Milliseconds."
+              },
+              "description": {
+                "type": "string"
+              },
+              "precondition": {
+                "type": "string"
+              },
+              "expectedResult": {
+                "type": "string"
+              },
+              "manual": {
+                "type": "boolean"
+              },
+              "external": {
+                "type": "boolean"
+              },
+              "testLayerId": {
+                "type": "integer"
+              },
+              "scenario": {
+                "type": "object",
+                "properties": {
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "keyword": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "failed",
+                            "broken",
+                            "passed",
+                            "skipped",
+                            "unknown"
+                          ]
+                        },
+                        "expectedResult": {
+                          "type": "string"
+                        },
+                        "start": {
+                          "type": "integer"
+                        },
+                        "stop": {
+                          "type": "integer"
+                        },
+                        "duration": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "trace": {
+                          "type": "string"
+                        },
+                        "parameters": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              },
+                              "hidden": {
+                                "type": "boolean"
+                              },
+                              "excluded": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "keyword": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "failed",
+                                  "broken",
+                                  "passed",
+                                  "skipped",
+                                  "unknown"
+                                ]
+                              },
+                              "expectedResult": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "integer"
+                              },
+                              "stop": {
+                                "type": "integer"
+                              },
+                              "duration": {
+                                "type": "integer"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "trace": {
+                                "type": "string"
+                              },
+                              "parameters": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    },
+                                    "hidden": {
+                                      "type": "boolean"
+                                    },
+                                    "excluded": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "steps": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "keyword": {
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "object"
+                                    },
+                                    "expectedResult": {
+                                      "type": "string"
+                                    },
+                                    "start": {
+                                      "type": "integer"
+                                    },
+                                    "stop": {
+                                      "type": "integer"
+                                    },
+                                    "duration": {
+                                      "type": "integer"
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    },
+                                    "trace": {
+                                      "type": "string"
+                                    },
+                                    "parameters": {
+                                      "type": "array",
+                                      "uniqueItems": true,
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "steps": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "attachments": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "stepsCount": {
+                                      "type": "integer"
+                                    },
+                                    "attachmentsCount": {
+                                      "type": "integer"
+                                    },
+                                    "leaf": {
+                                      "type": "boolean"
+                                    },
+                                    "expandable": {
+                                      "type": "boolean"
+                                    },
+                                    "showMessage": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "attachments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "missed": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "stepsCount": {
+                                "type": "integer"
+                              },
+                              "attachmentsCount": {
+                                "type": "integer"
+                              },
+                              "leaf": {
+                                "type": "boolean"
+                              },
+                              "expandable": {
+                                "type": "boolean"
+                              },
+                              "showMessage": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        },
+                        "attachments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "contentLength": {
+                                "type": "integer"
+                              },
+                              "contentType": {
+                                "type": "string"
+                              },
+                              "entity": {
+                                "type": "string"
+                              },
+                              "missed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "entity"
+                            ]
+                          }
+                        },
+                        "stepsCount": {
+                          "type": "integer"
+                        },
+                        "attachmentsCount": {
+                          "type": "integer"
+                        },
+                        "leaf": {
+                          "type": "boolean"
+                        },
+                        "expandable": {
+                          "type": "boolean"
+                        },
+                        "showMessage": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "contentLength": {
+                          "type": "integer"
+                        },
+                        "contentType": {
+                          "type": "string"
+                        },
+                        "entity": {
+                          "type": "string"
+                        },
+                        "missed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "entity"
+                      ]
+                    }
+                  }
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "customFields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "customField": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Custom field values like { customField: { id }, id, name }."
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same TestResultCreateDto fields as one object (launchId, testCaseId, name, fullName, status, message, trace, start, stop, duration, description, precondition, expectedResult, manual, external, testLayerId, scenario, tags, links, customFields, members). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
-            "required": [
-              "payload"
-            ]
+            "additionalProperties": false
           }
         },
         {
           "name": "update_test_result",
-          "description": "Update an existing test result.",
+          "description": "Update an existing test result (PATCH /testresult/{id}, TestResultPatchDto). Send only the fields that change. \"name\" is required by the server in every PATCH: pass it to rename, or omit it and the current name is read and sent unchanged (the audit log records which). Status is not patchable here; use resolve_test_result. For layer changes prefer set_test_result_layer.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
-                "type": "number"
+                "type": "number",
+                "description": "ID of the entity to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "Test result name. The server requires it in every PATCH; when omitted, the current name is read and sent unchanged."
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "precondition": {
+                "type": "string"
+              },
+              "expectedResult": {
+                "type": "string"
+              },
+              "testLayerId": {
+                "type": "integer"
+              },
+              "scenario": {
+                "type": "object",
+                "properties": {
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "keyword": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "failed",
+                            "broken",
+                            "passed",
+                            "skipped",
+                            "unknown"
+                          ]
+                        },
+                        "expectedResult": {
+                          "type": "string"
+                        },
+                        "start": {
+                          "type": "integer"
+                        },
+                        "stop": {
+                          "type": "integer"
+                        },
+                        "duration": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "trace": {
+                          "type": "string"
+                        },
+                        "parameters": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              },
+                              "hidden": {
+                                "type": "boolean"
+                              },
+                              "excluded": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "keyword": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "failed",
+                                  "broken",
+                                  "passed",
+                                  "skipped",
+                                  "unknown"
+                                ]
+                              },
+                              "expectedResult": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "integer"
+                              },
+                              "stop": {
+                                "type": "integer"
+                              },
+                              "duration": {
+                                "type": "integer"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "trace": {
+                                "type": "string"
+                              },
+                              "parameters": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    },
+                                    "hidden": {
+                                      "type": "boolean"
+                                    },
+                                    "excluded": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "steps": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "keyword": {
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "object"
+                                    },
+                                    "expectedResult": {
+                                      "type": "string"
+                                    },
+                                    "start": {
+                                      "type": "integer"
+                                    },
+                                    "stop": {
+                                      "type": "integer"
+                                    },
+                                    "duration": {
+                                      "type": "integer"
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    },
+                                    "trace": {
+                                      "type": "string"
+                                    },
+                                    "parameters": {
+                                      "type": "array",
+                                      "uniqueItems": true,
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "steps": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "attachments": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object"
+                                      }
+                                    },
+                                    "stepsCount": {
+                                      "type": "integer"
+                                    },
+                                    "attachmentsCount": {
+                                      "type": "integer"
+                                    },
+                                    "leaf": {
+                                      "type": "boolean"
+                                    },
+                                    "expandable": {
+                                      "type": "boolean"
+                                    },
+                                    "showMessage": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "attachments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "missed": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              },
+                              "stepsCount": {
+                                "type": "integer"
+                              },
+                              "attachmentsCount": {
+                                "type": "integer"
+                              },
+                              "leaf": {
+                                "type": "boolean"
+                              },
+                              "expandable": {
+                                "type": "boolean"
+                              },
+                              "showMessage": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        },
+                        "attachments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "contentLength": {
+                                "type": "integer"
+                              },
+                              "contentType": {
+                                "type": "string"
+                              },
+                              "entity": {
+                                "type": "string"
+                              },
+                              "missed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "entity"
+                            ]
+                          }
+                        },
+                        "stepsCount": {
+                          "type": "integer"
+                        },
+                        "attachmentsCount": {
+                          "type": "integer"
+                        },
+                        "leaf": {
+                          "type": "boolean"
+                        },
+                        "expandable": {
+                          "type": "boolean"
+                        },
+                        "showMessage": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "contentLength": {
+                          "type": "integer"
+                        },
+                        "contentType": {
+                          "type": "string"
+                        },
+                        "entity": {
+                          "type": "string"
+                        },
+                        "missed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "entity"
+                      ]
+                    }
+                  }
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
+              },
+              "customFields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "customField": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Custom field values like { customField: { id }, id, name }. Replaces the whole list on the entity."
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "createdDate": {
+                          "type": "integer"
+                        },
+                        "lastModifiedDate": {
+                          "type": "integer"
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "lastModifiedBy": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "Replaces the whole list on the entity."
               },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same TestResultPatchDto fields as one object (name, fullName, description, precondition, expectedResult, testLayerId, scenario, tags, links, customFields, members). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
             "required": [
-              "id",
-              "payload"
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "set_test_result_layer",
+          "description": "Set a test result's test layer by id or exact name. Sends the current name along (PATCH /testresult requires name), then reads back and reports before/after.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "number",
+                "description": "Test result ID."
+              },
+              "layerId": {
+                "type": "number"
+              },
+              "layerName": {
+                "type": "string",
+                "description": "Exact layer name, e.g. \"Automated\"."
+              }
+            },
+            "required": [
+              "id"
             ]
           }
         },
@@ -996,38 +2939,162 @@
         },
         {
           "name": "create_test_plan",
-          "description": "Create a new test plan. payload.projectId defaults to ALLURE_PROJECT_ID env when omitted.",
+          "description": "Create a new test plan (POST /testplan, TestPlanCreateDto). Pass DTO fields as arguments. Required: name, projectId (Project ID; defaults to ALLURE_PROJECT_ID when omitted.). Unknown fields and wrong types are rejected before any request.",
           "inputSchema": {
             "type": "object",
             "properties": {
+              "projectId": {
+                "type": "integer",
+                "description": "Project ID; defaults to ALLURE_PROJECT_ID when omitted."
+              },
+              "treeId": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "baseRql": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 1000,
+                "description": "AQL selecting the plan's test cases, e.g. tag = \"smoke\"."
+              },
+              "treeSelection": {
+                "type": "object",
+                "properties": {
+                  "inverted": {
+                    "type": "boolean"
+                  },
+                  "groupsInclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "groupsExclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "leafsInclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "leafsExclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "path": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same TestPlanCreateDto fields as one object (projectId, treeId, name, baseRql, treeSelection). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
-            "required": [
-              "payload"
-            ]
+            "additionalProperties": false
           }
         },
         {
           "name": "update_test_plan",
-          "description": "Update an existing test plan.",
+          "description": "Update an existing test plan (PATCH /testplan/{id}, TestPlanPatchDto). Send only the fields that change.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
-                "type": "number"
+                "type": "number",
+                "description": "ID of the entity to update."
+              },
+              "treeId": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "baseRql": {
+                "type": "string"
+              },
+              "treeSelection": {
+                "type": "object",
+                "properties": {
+                  "inverted": {
+                    "type": "boolean"
+                  },
+                  "groupsInclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "groupsExclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "leafsInclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "leafsExclude": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "path": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
               },
               "payload": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Legacy form of the same TestPlanPatchDto fields as one object (treeId, name, baseRql, treeSelection). Top-level fields override payload fields. Unknown fields are rejected."
               }
             },
             "required": [
-              "id",
-              "payload"
-            ]
+              "id"
+            ],
+            "additionalProperties": false
           }
         },
         {
@@ -1062,6 +3129,180 @@
             "required": [
               "id"
             ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Launch and Case Analysis",
+      "tools": [
+        {
+          "name": "triage_launch",
+          "description": "Group a launch's failed/broken results by normalized failure message in one call. Each group has count, a symptom hint (infra for connection errors), message, and up to 3 result IDs for exact evidence. Final results only; other matching AQL records are counted separately. For verified retries use get_test_result with includeRetries.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "launchId": {
+                "type": "number"
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Default [\"failed\", \"broken\"]."
+              },
+              "maxGroups": {
+                "type": "number",
+                "description": "Default 20."
+              },
+              "maxResults": {
+                "type": "number",
+                "description": "Results to analyze, default 1000."
+              },
+              "projectId": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "launchId"
+            ]
+          }
+        },
+        {
+          "name": "compare_launches",
+          "description": "Compare final results in two explicit launches of the same project. Reports status transitions, missing cases and ambiguous variants.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "baseId": {
+                "type": "number"
+              },
+              "currentId": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "baseId",
+              "currentId"
+            ]
+          }
+        },
+        {
+          "name": "get_case_bundle",
+          "description": "One call for a test case: summary (no HTML), Confluence page ids and Jira keys found in it, scenario, linked issues, lastChange (changeId = version marker of the card, moves on step edits too), its result in a given launch and recent history. A manual result with status=null is reported as execution=\"absent\"; a 403 is reported as access=\"forbidden\" (no rights), never as missing data.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "testCaseId": {
+                "type": "number"
+              },
+              "launchId": {
+                "type": "number",
+                "description": "Optional launch to take the result from."
+              },
+              "historySize": {
+                "type": "number",
+                "description": "Default 5."
+              },
+              "compact": {
+                "type": "boolean",
+                "description": "Skip scenario, issue list and history. Keep card identity, references, change marker and selected launch result."
+              },
+              "fullScenario": {
+                "type": "boolean",
+                "description": "Return scenario steps untrimmed (can be 30K+ chars)."
+              },
+              "projectId": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "testCaseId"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attachments",
+      "tools": [
+        {
+          "name": "list_test_result_attachments",
+          "description": "List attachments of a test result (metadata only: id, name, contentType, contentLength; missed = file lost in storage). includeFixtures adds attachments of its setup/teardown fixtures. Read a text attachment with get_test_result_attachment.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "testResultId": {
+                "type": "number"
+              },
+              "includeFixtures": {
+                "type": "boolean",
+                "description": "Also list fixture (setup/teardown) attachments. Default false."
+              },
+              "page": {
+                "type": "number"
+              },
+              "size": {
+                "type": "number",
+                "description": "Page size, default 50."
+              },
+              "sort": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "testResultId"
+            ]
+          }
+        },
+        {
+          "name": "get_test_result_attachment",
+          "description": "Read one test result attachment by attachment id (from list_test_result_attachments). Returns its content type and size, plus a text preview of at most maxBytes (default 8192, max 65536) for text content (logs, JSON, XML). Binary content (images, archives, video) is never returned. fixture: true reads a fixture attachment.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "number",
+                "description": "Attachment ID."
+              },
+              "fixture": {
+                "type": "boolean",
+                "description": "The id belongs to a fixture (setup/teardown) attachment."
+              },
+              "maxBytes": {
+                "type": "number",
+                "description": "Text preview cap in bytes (default 8192, max 65536)."
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Write Audit",
+      "tools": [
+        {
+          "name": "list_recent_writes",
+          "description": "Show the local write audit log of this MCP server, newest first: one entry per non-read tool call with tool, ids, the HTTP write requests sent (secrets masked), outcome (ok / error kind) and the before/after snapshot of verified writes. Local file only; it does not query Allure and does not show changes made outside this server.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "number",
+                "description": "Entries to return (default 20, max 200)."
+              },
+              "tool": {
+                "type": "string",
+                "description": "Only entries of this tool, e.g. update_test_result."
+              }
+            }
           }
         }
       ]

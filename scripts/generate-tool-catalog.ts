@@ -2,6 +2,9 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createAttachmentTools } from "../src/tools/attachments.js";
+import { createAuditTools } from "../src/tools/audit.js";
+import { createInsightTools } from "../src/tools/insights.js";
 import { createLaunchTools } from "../src/tools/launches.js";
 import { createTestCaseTools } from "../src/tools/test-cases.js";
 import { createTestPlanTools } from "../src/tools/test-plans.js";
@@ -34,6 +37,9 @@ function buildCatalog(): ToolCatalog {
     { name: "Launches", tools: createLaunchTools(noopClient as never).tools },
     { name: "Test Results", tools: createTestResultTools(noopClient as never).tools },
     { name: "Test Plans", tools: createTestPlanTools(noopClient as never).tools },
+    { name: "Launch and Case Analysis", tools: createInsightTools(noopClient as never).tools },
+    { name: "Attachments", tools: createAttachmentTools(noopClient as never).tools },
+    { name: "Write Audit", tools: createAuditTools().tools },
   ];
 
   const totalTools = categories.reduce((acc, category) => acc + category.tools.length, 0);

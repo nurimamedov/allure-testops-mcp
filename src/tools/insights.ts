@@ -1,17 +1,25 @@
 import type { AllureApiClient } from "../client.js";
 import { compactTrace } from "../compact.js";
 import { AllureApiError } from "../errors.js";
-import { mapLimit } from "./safe-writes.js";
+import { compareResults, readLaunchResults, visibleParameters } from "./launch-results.js";
 import type { ToolBundle } from "./types.js";
-import { asObject, getOptionalBoolean, getOptionalNumber, getOptionalStringArray, getRequiredId, resolveProjectId } from "./utils.js";
+import { getTestCaseChanges } from "../api/test-cases.js";
+import {
+  asObject,
+  getOptionalBoolean,
+  getOptionalNumber,
+  getOptionalStringArray,
+  getRequiredId,
+  resolveProjectId,
+  summarizeTestCaseChanges,
+} from "./utils.js";
 
 // Read-only aggregate tools: one call instead of dozens of get_* calls with 20 KB responses each.
 
 const INFRA_PATTERN =
-  /connect(ion)?\s*(to .* )?(refused|reset|timed out)|Read timed out|ConnectTimeout|SocketTimeout|UnknownHost|No route to host|Name or service not known|JDBCConnectionException|Connection is not available|KeeperErrorCode = ConnectionLoss|\b50[234]\b|Service Unavailable|Bad Gateway|Gateway Time-?out/i;
+  /connect(ion)?\s*(to .* )?(refused|reset|timed out)|Read timed out|ConnectTimeout|SocketTimeout|UnknownHost|No route to host|Name or service not known|JDBCConnectionException|Connection is not available|KeeperErrorCode = ConnectionLoss/i;
 const ENDPOINT = /Connect to ([\w.-]+:\d+)|([\w.-]+): Name or service not known/;
 
-type ResultRow = { id?: number; name?: string; status?: string | null; testCaseId?: number };
 type Page<T> = { content?: T[]; last?: boolean; totalElements?: number };
 
 /** Collapses volatile parts of a failure message so equal causes group together. */
@@ -50,18 +58,6 @@ export function rootCause(normalized: string): string {
 
 export function classifyFailure(normalized: string): "infra" | "product_or_test" {
   return INFRA_PATTERN.test(rootCause(normalized)) ? "infra" : "product_or_test";
-}
-
-async function searchAll<T>(client: AllureApiClient, path: string, query: Record<string, unknown>, cap: number): Promise<{ rows: T[]; total: number }> {
-  const rows: T[] = [];
-  let total = 0;
-  for (let page = 0; rows.length < cap; page += 1) {
-    const result = await client.get<Page<T>>(path, { ...(query as Record<string, string | number>), page, size: 500 });
-    total = result?.totalElements ?? total;
-    rows.push(...(result?.content ?? []));
-    if (result?.last !== false || (result?.content ?? []).length === 0) break;
-  }
-  return { rows: rows.slice(0, cap), total };
 }
 
 async function section<T>(fn: () => Promise<T>): Promise<T | { error: string; kind: string }> {
@@ -113,7 +109,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       name: "triage_launch",
       description:
         "Group a launch's failed/broken results by normalized failure message in one call. Each group has count, " +
-        "tag (infra = connect/timeout/5xx, else product_or_test), the message and up to 3 samples. Use this instead of reading results one by one.",
+        "a symptom hint (infra for connection errors), message, and up to 3 result IDs for exact evidence. Final results only; other matching AQL records are counted separately. For verified retries use get_test_result with includeRetries.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -127,9 +123,19 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       },
     },
     {
+      name: "compare_launches",
+      description: "Compare final results in two explicit launches of the same project. Reports status transitions, missing cases and ambiguous variants.",
+      inputSchema: {
+        type: "object" as const,
+        properties: { baseId: { type: "number" }, currentId: { type: "number" } },
+        required: ["baseId", "currentId"],
+      },
+    },
+    {
       name: "get_case_bundle",
       description:
         "One call for a test case: summary (no HTML), Confluence page ids and Jira keys found in it, scenario, linked issues, " +
+        "lastChange (changeId = version marker of the card, moves on step edits too), " +
         "its result in a given launch and recent history. A manual result with status=null is reported as execution=\"absent\"; " +
         "a 403 is reported as access=\"forbidden\" (no rights), never as missing data.",
       inputSchema: {
@@ -138,6 +144,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
           testCaseId: { type: "number" },
           launchId: { type: "number", description: "Optional launch to take the result from." },
           historySize: { type: "number", description: "Default 5." },
+          compact: { type: "boolean", description: "Skip scenario, issue list and history. Keep card identity, references, change marker and selected launch result." },
           fullScenario: { type: "boolean", description: "Return scenario steps untrimmed (can be 30K+ chars)." },
           projectId: { type: "number" },
         },
@@ -153,15 +160,24 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       const statuses = getOptionalStringArray(args, "statuses") ?? ["failed", "broken"];
       const maxGroups = getOptionalNumber(args, "maxGroups") ?? 20;
       const maxResults = getOptionalNumber(args, "maxResults") ?? 1000;
+      if (!Number.isSafeInteger(maxGroups) || maxGroups < 0 || !Number.isSafeInteger(maxResults) || maxResults < 0) {
+        throw new Error("maxGroups and maxResults must be nonnegative integers");
+      }
       const launch = await client.get<{ id?: number; name?: string; projectId?: number; closed?: boolean }>(`/api/launch/${launchId}`);
       const projectId = getOptionalNumber(args, "projectId") ?? launch?.projectId ?? (await resolveProjectId(args, client));
+      if (launch.projectId !== undefined && launch.projectId !== projectId) throw new Error("Launch belongs to a different project");
       const statistic = await client.get<Array<{ status?: string; count?: number }>>(`/api/launch/${launchId}/statistic`);
-      const rql = `launch = ${launchId} and status in [${statuses.map((s) => JSON.stringify(s)).join(", ")}]`;
-      const { rows, total } = await searchAll<ResultRow>(client, "/api/testresult/__search", { projectId, rql }, maxResults);
-
-      const details = await mapLimit(rows, 8, async (row) => {
-        const full = await client.get<{ message?: string | null; trace?: string | null; testCaseId?: number }>(`/api/testresult/${row.id}`);
-        return { row, message: full?.message, trace: full?.trace, testCaseId: full?.testCaseId ?? row.testCaseId };
+      const results = await readLaunchResults(client, launchId);
+      const final = results.rows.filter(row => statuses.includes(row.status ?? "unknown"));
+      const details = final.slice(0, maxResults);
+      const statisticCount = statistic.filter(s => statuses.includes(s.status ?? "unknown")).reduce((sum, s) => sum + (s.count ?? 0), 0);
+      const rql = `launch = ${launchId} and status in [${statuses.map(s => JSON.stringify(s)).join(", ")}]`;
+      const attempts = await section(async () => {
+        const page = await client.get<Page<unknown>>("/api/testresult/__search", { projectId, rql, page: 0, size: 1 });
+        const all = page.totalElements;
+        const nonFinal = all !== undefined && results.complete && statisticCount === final.length && all >= final.length
+          ? all - final.length : null;
+        return { allMatching: all, nonFinalMatching: nonFinal };
       });
 
       type Group = { count: number; samples: Array<Record<string, unknown>>; trace?: string; variants: Map<string, number> };
@@ -173,7 +189,10 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
         group.count += 1;
         group.variants.set(message, (group.variants.get(message) ?? 0) + 1);
         if (group.samples.length < 3) {
-          group.samples.push({ resultId: item.row.id, testCaseId: item.testCaseId, name: item.row.name, status: item.row.status });
+          const evidence = (item.message || item.trace || "").split("\n").find(line => line.includes(key)) ?? message;
+          const http = evidence.match(/(?:HTTP|status(?: code)?)\s*[<:= ]*\d{3}>?\s+(?:but\s+)?(?:got|was|received)\s*[<:= ]*(\d{3})\b/i);
+          group.samples.push({ resultId: item.id, testCaseId: item.testCaseId, name: item.name, status: item.status,
+            evidence: evidence.slice(0, 600), ...(http ? { actualHttpStatus: Number(http[1]) } : {}) });
         }
         if (!group.trace && item.trace) {
           group.trace = compactTrace(item.trace, 4);
@@ -195,9 +214,11 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       return {
         launch: { id: launchId, name: launch?.name, closed: launch?.closed },
         statistic,
-        matching: total,
+        matching: final.length,
+        attempts,
+        complete: results.complete && statisticCount === final.length,
         analyzed: details.length,
-        truncated: total > details.length,
+        truncated: !results.complete || final.length > details.length,
         summary: { byTag, unreachableEndpoints: byEndpoint, distinctCauses: sorted.length },
         groups: sorted.slice(0, maxGroups).map(([message, group]) => {
           const tag = classifyFailure(message);
@@ -210,12 +231,24 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
               ? { variants: variants.slice(0, 3).map(([text, count]) => ({ count, message: text.slice(0, 200) })), variantCount: variants.length }
               : {}),
             samples: group.samples,
-            // Infra failures all share the same client stack; only product/test failures need a trace.
-            ...(tag === "product_or_test" && group.trace ? { trace: group.trace.slice(0, 800) } : {}),
+            ...(group.trace ? { trace: group.trace.slice(0, 800) } : {}),
           };
         }),
         otherGroups: Math.max(0, sorted.length - maxGroups),
       };
+    },
+
+    compare_launches: async (rawArgs: unknown) => {
+      const args = asObject(rawArgs);
+      const ids = [getRequiredId(args, "baseId"), getRequiredId(args, "currentId")];
+      const launches = await Promise.all(ids.map(id => client.get<{ projectId: number; closed: boolean }>(`/api/launch/${id}`)));
+      if (launches[0].projectId !== launches[1].projectId) throw new Error("Launches belong to different projects");
+      const results = await Promise.all(ids.map(id => readLaunchResults(client, id)));
+      const coverage = results.map((r, index) => ({
+        launchId: ids[index], closed: launches[index].closed, read: r.rows.length, total: r.total, complete: r.complete,
+      }));
+      const complete = results.every(r => r.complete);
+      return { coverage, complete, ...(complete ? compareResults(results[0].rows, results[1].rows) : {}) };
     },
 
     get_case_bundle: async (rawArgs: unknown) => {
@@ -223,6 +256,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       const testCaseId = getRequiredId(args, "testCaseId");
       const launchId = getOptionalNumber(args, "launchId");
       const historySize = getOptionalNumber(args, "historySize") ?? 5;
+      const compact = getOptionalBoolean(args, "compact") === true;
       const fullScenario = getOptionalBoolean(args, "fullScenario") === true;
 
       const testCase = await client.get<Record<string, unknown>>(`/api/testcase/${testCaseId}`);
@@ -235,10 +269,11 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
         return v ? { id: v.id, name: v.name } : null;
       };
 
-      const [scenario, issues, history, result] = await Promise.all([
-        section(async () => summarizeScenario(await client.get(`/api/testcase/${testCaseId}/scenario`), fullScenario)),
-        section(() => client.get(`/api/testcase/${testCaseId}/issue`)),
-        section(async () => {
+      const [scenario, issues, lastChange, history, result] = await Promise.all([
+        compact ? undefined : section(async () => summarizeScenario(await client.get(`/api/testcase/${testCaseId}/scenario`), fullScenario)),
+        compact ? undefined : section(() => client.get(`/api/testcase/${testCaseId}/issue`)),
+        section(async () => summarizeTestCaseChanges(await getTestCaseChanges(client, testCaseId, 1))[0] ?? null),
+        compact ? undefined : section(async () => {
           const page = await client.get<Page<Record<string, unknown>>>(`/api/testcase/${testCaseId}/history`, { page: 0, size: historySize });
           return (page?.content ?? []).map((row) => ({
             resultId: row.id,
@@ -258,17 +293,15 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
                 if (typeof launch?.projectId === "number" && launch.projectId !== projectId) {
                   return { launchId, access: "ok", execution: "absent", note: `Launch belongs to project ${launch.projectId}, the case to ${projectId}.` };
                 }
-                const page = await client.get<Page<ResultRow>>("/api/testresult/__search", {
-                  projectId,
-                  rql: `launch = ${launchId} and testCase = ${testCaseId}`,
-                  size: 10,
-                });
-                const rows = page?.content ?? [];
-                if (rows.length === 0) {
-                  return { launchId, access: "ok", execution: "absent", note: "No result for this case in the launch (or the launch is in another project)." };
+                const final = await readLaunchResults(client, launchId);
+                const rows = final.rows.filter(row => row.testCaseId === testCaseId);
+                if (!final.complete || rows.length > 1) {
+                  return { launchId, access: "ok", execution: final.complete ? "ambiguous" : "unknown", complete: final.complete,
+                    variants: rows.map(row => ({ resultId: row.id, status: row.status ?? null, parameters: visibleParameters(row) })) };
                 }
-                const full = await client.get<Record<string, unknown>>(`/api/testresult/${rows[0].id}`);
-                const status = (full?.status as string | null | undefined) ?? null;
+                if (!rows.length) return { launchId, access: "ok", execution: "absent", note: "No final result for this case in the launch." };
+                const [full] = rows;
+                const status = full.status ?? null;
                 return {
                   launchId,
                   access: "ok",
@@ -301,13 +334,14 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
           deleted: testCase?.deleted,
           tags: Array.isArray(testCase?.tags) ? (testCase.tags as Array<{ name?: string }>).map((t) => t.name) : [],
           links: testCase?.links,
-          description: description.length > 1500 ? `${description.slice(0, 1500)}…` : description,
+          description: compact ? undefined : description.length > 1500 ? `${description.slice(0, 1500)}…` : description,
           preconditionChars: precondition.length,
         },
         references: {
           confluencePageIds: [...new Set([...text.matchAll(CONFLUENCE_PAGE)].map((m) => m[1]))],
           jiraKeys: [...new Set([...text.matchAll(JIRA_KEY)].map((m) => m[1]))].filter((key) => !/^(CASE|UTF|ISO)-/.test(key)),
         },
+        lastChange,
         scenario,
         issues,
         result,

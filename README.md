@@ -18,6 +18,8 @@ Production-ready MCP server for Allure TestOps focused on test cases, launches, 
 - Test plans: list, get, create, update, delete, run
 - Write audit: `list_recent_writes`
 
+[Разбор запусков и попыток (RU)](./docs/usages/examples/launch-analysis.ru.md) covers final failures, retries, execution snapshots and launch comparison.
+
 ## Typed Writes and Audit Log
 
 - `create_*` / `update_*` for test cases, launches, test results and test plans take the instance DTO fields as

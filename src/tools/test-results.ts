@@ -17,13 +17,32 @@ import {
 import {
   asObject,
   getObjectPayload,
+  getOptionalBoolean,
   getOptionalNumber,
+  getOptionalStringArray,
+  projectPage,
   getOptionalString,
   getRequiredId,
   getRequiredString,
   pickPagination,
   resolveProjectId,
 } from "./utils.js";
+
+type ExecutionStep = { name?: string; steps?: ExecutionStep[]; [field: string]: unknown };
+
+function readStep(step: ExecutionStep): ExecutionStep {
+  const result = { ...step };
+  // Manual results can store the action and expected value together as JSON in the step name.
+  if (typeof step.name === "string" && step.name.trimStart().startsWith("{")) {
+    try {
+      const value = JSON.parse(step.name);
+      if (typeof value.action === "string") result.action = value.action;
+      if (typeof value.expected === "string") result.expected = value.expected;
+    } catch { /* Keep a free-text step name as recorded. */ }
+  }
+  if (Array.isArray(step.steps)) result.steps = step.steps.map(readStep);
+  return result;
+}
 
 export function createTestResultTools(
   client: AllureApiClient,
@@ -38,6 +57,7 @@ export function createTestResultTools(
           launchId: { type: "number" },
           search: { type: "string" },
           filterId: { type: "number" },
+          fields: { type: "array", items: { type: "string" }, description: "Return only the named result fields. Omit for the full listing." },
           page: { type: "number" },
           size: { type: "number" },
           sort: { type: "array", items: { type: "string" } },
@@ -57,6 +77,7 @@ export function createTestResultTools(
             description: "Project name (alternative to projectId).",
           },
           rql: { type: "string" },
+          fields: { type: "array", items: { type: "string" }, description: "Return only the named result fields. Omit for the full listing." },
           page: { type: "number" },
           size: { type: "number" },
           sort: { type: "array", items: { type: "string" } },
@@ -69,7 +90,14 @@ export function createTestResultTools(
       description: "Get a test result by ID. Output is compact: no *Html twins, ISO dates, trace cut to app frames unless fullTrace is true.",
       inputSchema: {
         type: "object" as const,
-        properties: { id: { type: "number" }, fullTrace: { type: "boolean", description: "Return the whole stack trace." } },
+        properties: {
+          id: { type: "number" },
+          fullTrace: { type: "boolean", description: "Return the whole stack trace." },
+          includeExecution: { type: "boolean", description: "Read this attempt’s recorded execution steps, including expected values and attachment metadata when available." },
+          includeRetries: { type: "boolean", description: "Read the page of earlier attempts linked to this result." },
+          page: { type: "number", description: "Retries page, zero-based." },
+          size: { type: "number", description: "Retries per page." },
+        },
         required: ["id"],
       },
     },
@@ -147,22 +175,34 @@ export function createTestResultTools(
   const handlers = {
     list_test_results: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.listTestResults(client, getRequiredId(args, "launchId"), {
+      const page = await api.listTestResults(client, getRequiredId(args, "launchId"), {
         search: getOptionalString(args, "search"),
         filterId: getOptionalNumber(args, "filterId"),
         ...pickPagination(args),
       });
+      return projectPage(page, getOptionalStringArray(args, "fields"), ["*"]);
     },
     search_test_results: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const projectId = await resolveProjectId(args, client);
-      return api.searchTestResults(client, projectId, getRequiredString(args, "rql"), {
+      const page = await api.searchTestResults(client, projectId, getRequiredString(args, "rql"), {
         ...pickPagination(args),
       });
+      return projectPage(page, getOptionalStringArray(args, "fields"), ["*"]);
     },
     get_test_result: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.getTestResult(client, getRequiredId(args));
+      const id = getRequiredId(args);
+      const includeExecution = getOptionalBoolean(args, "includeExecution");
+      const includeRetries = getOptionalBoolean(args, "includeRetries");
+      const result = await api.getTestResult(client, id);
+      if (!includeExecution && !includeRetries) return result;
+      const [execution, retries] = await Promise.all([
+        includeExecution ? client.get<{ steps?: ExecutionStep[] }>(`/api/testresult/${id}/execution`) : undefined,
+        includeRetries ? client.get(`/api/testresult/${id}/retries`, pickPagination(args)) : undefined,
+      ]);
+      const snapshot = Array.isArray(execution?.steps) ? { ...execution, steps: execution.steps.map(readStep) } : execution;
+      return { ...asObject(result), execution: snapshot, retries };
     },
     create_test_result: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

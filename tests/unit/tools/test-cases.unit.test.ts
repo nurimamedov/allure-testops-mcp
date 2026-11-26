@@ -25,6 +25,7 @@ vi.mock("../../../src/api/test-cases.js", async (importOriginal) => ({
   getTestCaseOverview: vi.fn(),
   getTestCaseHistory: vi.fn(),
   getTestCaseScenario: vi.fn(),
+  getTestCaseChanges: vi.fn(),
   getTestCaseTags: vi.fn(),
   setTestCaseTags: vi.fn(),
   getTestCaseIssues: vi.fn(),
@@ -454,6 +455,38 @@ describe("createTestCaseTools", () => {
       'cf["Feature"] is empty and cf["Suite"] = "API"',
       { page: undefined, size: undefined, sort: undefined },
     );
+  });
+
+  it("get_test_case_changes returns the newest edits without diff bodies", async () => {
+    const bundle = createTestCaseTools(client as never);
+    vi.mocked(api.getTestCaseChanges).mockResolvedValueOnce({
+      content: [
+        {
+          id: 901,
+          timestamp: Date.UTC(2026, 10, 16, 10, 58),
+          username: "Analyst.Name",
+          actionType: "update",
+          data: [{ type: "test_case_scenario", diff: { scenario: { oldValue: "a".repeat(5000), newValue: "b" } } }],
+        },
+        { id: 900, timestamp: Date.UTC(2026, 6, 7), username: "Analyst.Name", actionType: "update", data: [{ type: "test_case" }] },
+      ],
+    });
+
+    const result = await bundle.handlers.get_test_case_changes({ testCaseId: 20, size: 500 });
+
+    expect(api.getTestCaseChanges).toHaveBeenCalledWith(client, 20, 50);
+    expect(result).toEqual({
+      testCaseId: 20,
+      changes: [
+        { changeId: 901, date: "2026-11-16T10:58:00.000Z", user: "Analyst.Name", action: "update", fields: ["scenario"] },
+        { changeId: 900, date: "2026-07-07T00:00:00.000Z", user: "Analyst.Name", action: "update", fields: ["test_case"] },
+      ],
+    });
+    expectRequiredFields(bundle.tools, "get_test_case_changes", ["testCaseId"]);
+
+    vi.mocked(api.getTestCaseChanges).mockResolvedValueOnce({ content: [] });
+    await bundle.handlers.get_test_case_changes({ testCaseId: 20 });
+    expect(api.getTestCaseChanges).toHaveBeenLastCalledWith(client, 20, 1);
   });
 
   it("new tools are included in schema and handler parity check", () => {

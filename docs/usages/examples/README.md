@@ -12,6 +12,7 @@ Each guide includes:
 ## Example Guides
 
 - [Test Cases](./test-cases.md)
+- [Разбор запусков и попыток (RU)](./launch-analysis.ru.md)
 - [Launches](./launches.md)
 - [Test Results](./test-results.md)
 - [Test Plans](./test-plans.md)

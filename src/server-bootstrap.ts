@@ -9,7 +9,7 @@ import { createTestPlanTools } from "./tools/test-plans.js";
 import { createTestResultTools } from "./tools/test-results.js";
 import { McpToolAnnotations, McpToolDefinition, ToolHandler } from "./tools/types.js";
 
-const READ_ONLY = /^(get_|list_|search_|triage_)/;
+const READ_ONLY = /^(get_|list_|search_|triage_|compare_)/;
 // Writes that remove or overwrite existing data (as opposed to adding to it).
 const DESTRUCTIVE = /^(delete_|merge_|rename_|remove_|bulk_set_|set_test_case_tags|set_test_case_issues|close_launch|update_)/;
 // Writes where repeating the same call leaves the same state (PATCH/replace semantics), unlike create_/add_/run_.
