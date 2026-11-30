@@ -1,6 +1,6 @@
 # Allure TestOps MCP
 
-Production-ready MCP server for Allure TestOps focused on test cases, launches, test results, and test plans.
+An MCP server for reading and updating test cases, launches, results and plans in Allure TestOps.
 
 ## Features
 
@@ -32,9 +32,9 @@ Production-ready MCP server for Allure TestOps focused on test cases, launches, 
   outcome (`ok` or error kind) and the before/after snapshot of verified writes. Read it with `list_recent_writes`.
 - Attachments are read-only: metadata always, text content as a preview capped at 64 KB, binary content never.
 
-## User Usage Docs
+## Setup and examples
 
-User-focused runtime and integration docs are in [`docs/usages/`](./docs/usages/):
+See [`docs/usages/`](./docs/usages/):
 
 - [`docs/usages/README.md`](./docs/usages/README.md)
 - [`docs/usages/docker.md`](./docs/usages/docker.md)
@@ -104,13 +104,9 @@ cd allure-testops-mcp
 
 2) Install dependencies:
 
-This server follows the Allure TestOps API guide:
-
-1. Use your user-generated API token in `ALLURE_TOKEN`.
-2. Server exchanges it at `/api/uaa/oauth/token`.
-3. Received bearer JWT is cached and reused until near expiry.
-
-Reference: https://docs.qameta.io/allure-testops/advanced/api/
+```bash
+npm install
+```
 
 3) Create your local environment file from the example and fill required values:
 
@@ -221,9 +217,7 @@ To require approval before merge, enable branch protection on your default branc
 3. Require review from Code Owners
 4. Require status checks to pass (`CI / checks`)
 
-## OSS Automation
-
-Included automation for typical open-source maintenance:
+## Repository automation
 
 - Dependabot updates: [`.github/dependabot.yml`](.github/dependabot.yml)
 - Stale issue/PR triage: [`.github/workflows/stale.yml`](.github/workflows/stale.yml)
