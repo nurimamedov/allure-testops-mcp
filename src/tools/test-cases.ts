@@ -223,7 +223,7 @@ export function createTestCaseTools(
     },
     {
       name: "get_test_case",
-      description: "Get a test case by ID.",
+      description: "Get a test case including precondition. Pass id, not testCaseId.",
       inputSchema: {
         type: "object" as const,
         properties: { id: { type: "number" } },
@@ -338,10 +338,14 @@ export function createTestCaseTools(
     },
     {
       name: "get_test_case_scenario",
-      description: "Get scenario for a test case.",
+      description: "Get the full scenario by id. To limit output, pass offset or limit for a slice of top-level steps with explicit coverage.",
       inputSchema: {
         type: "object" as const,
-        properties: { id: { type: "number" } },
+        properties: {
+          id: { type: "number" },
+          offset: { type: "integer", minimum: 0, description: "First top-level step (zero-based)." },
+          limit: { type: "integer", minimum: 1, maximum: 100, description: "Steps per slice, default 10 when offset is set." },
+        },
         required: ["id"],
       },
     },
@@ -715,7 +719,20 @@ export function createTestCaseTools(
     },
     get_test_case_scenario: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
-      return api.getTestCaseScenario(client, getRequiredId(args));
+      const id = getRequiredId(args);
+      if (args.offset === undefined && args.limit === undefined) return api.getTestCaseScenario(client, id);
+      const offset = getOptionalNumber(args, "offset") ?? 0;
+      const limit = getOptionalNumber(args, "limit") ?? 10;
+      if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+        throw new Error("Expected integer offset >= 0 and integer limit 1..100.");
+      }
+      const data = await api.getTestCaseScenario(client, id) as { steps?: unknown[] } | null;
+      if (!Array.isArray(data?.steps)) throw new Error("Expected scenario.steps for a partial read.");
+      const steps = data.steps.slice(offset, offset + limit);
+      const total = data.steps.length;
+      const hasMore = offset + steps.length < total;
+      return { steps, offset, total, hasMore, truncated: offset > 0 || hasMore,
+        nextOffset: hasMore ? offset + steps.length : null };
     },
     get_test_case_changes: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);

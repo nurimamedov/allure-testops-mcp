@@ -51,6 +51,22 @@ describe("createTestCaseTools", () => {
     client.get.mockReset();
   });
 
+  it("slices top-level steps without changing the original scenario API", async () => {
+    const tools = createTestCaseTools(client as never).handlers;
+    const raw = { steps: [{ name: "first" }, { name: "last", steps: [{ name: "sub" }] }], id: 10 };
+    vi.mocked(api.getTestCaseScenario).mockResolvedValue(raw);
+    expect(await tools.get_test_case_scenario({ id: 10 })).toEqual(raw);
+    expect(await tools.get_test_case_scenario({ id: 10, limit: 1 })).toMatchObject({
+      total: 2, truncated: true, nextOffset: 1, hasMore: true, steps: [raw.steps[0]],
+    });
+    expect(await tools.get_test_case_scenario({ id: 10, offset: 1 })).toMatchObject({
+      truncated: true, nextOffset: null, hasMore: false, steps: [raw.steps[1]],
+    });
+    await expect(tools.get_test_case_scenario({ id: 10, limit: 0 })).rejects.toThrow("limit");
+    await expect(tools.get_test_case({ testCaseId: 10 })).rejects.toThrow('Expected numeric "id"');
+    await expect(tools.get_test_case_changes({ id: 10 })).rejects.toThrow('Expected numeric "testCaseId"');
+  });
+
   it("defines tool schemas and handlers for every test case tool", () => {
     const bundle = createTestCaseTools(client as never);
     expectToolHandlerParity(bundle);
