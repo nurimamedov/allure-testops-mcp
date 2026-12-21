@@ -8,6 +8,7 @@ import {
   asObject,
   getOptionalBoolean,
   getOptionalNumber,
+  getOptionalString,
   getOptionalStringArray,
   getRequiredId,
   resolveProjectId,
@@ -83,9 +84,33 @@ function stepText(step: Record<string, unknown>): string {
   }
 }
 
+function exposeScenarioSteps(value: unknown, isStep = false): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const record = { ...value } as Record<string, unknown>;
+  if (isStep) {
+    for (const raw of [record.name, record.keyword]) {
+      if (typeof raw !== "string") continue;
+      let parsed: Record<string, unknown>;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+      for (const key of ["action", "expected"]) {
+        if (!Object.hasOwn(record, key) && typeof parsed[key] === "string") record[key] = parsed[key];
+      }
+    }
+  }
+  if (Array.isArray(record.steps)) {
+    record.steps = record.steps.map(step => exposeScenarioSteps(step, true));
+  }
+  return record;
+}
+
 /** Scenario steps can embed whole markdown documents; keep the first STEP_CHARS of each step. */
 export function summarizeScenario(scenario: unknown, full: boolean): unknown {
-  if (full) return scenario;
+  if (full) return exposeScenarioSteps(scenario);
   const steps = Array.isArray((scenario as { steps?: unknown[] })?.steps) ? ((scenario as { steps: Array<Record<string, unknown>> }).steps) : [];
   const totalChars = JSON.stringify(scenario ?? null).length;
   return {
@@ -123,6 +148,18 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       },
     },
     {
+      name: "list_unexecuted_results",
+      description: "Read final results without status in one launch, optionally for an exact assignee login. Check complete before concluding none are pending. No retry history or caching.",
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          launchId: { type: "number" },
+          assignee: { type: "string", description: "Exact TestOps login, case-sensitive. Omit for all assignees." },
+        },
+        required: ["launchId"],
+      },
+    },
+    {
       name: "compare_launches",
       description: "Compare final results in two explicit launches of the same project. Reports status transitions, missing cases and ambiguous variants.",
       inputSchema: {
@@ -136,7 +173,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       description:
         "One call for a test case: summary (no HTML), Confluence page ids and Jira keys found in it, scenario, linked issues, " +
         "lastChange (changeId = version marker of the card, moves on step edits too), " +
-        "its result in a given launch and recent history. A manual result with status=null is reported as execution=\"absent\"; " +
+        "its final result (hasResult, assignee) and recent history. Use includePrecondition for full setup. A manual result with status=null is reported as execution=\"absent\"; " +
         "a 403 is reported as access=\"forbidden\" (no rights), never as missing data.",
       inputSchema: {
         type: "object" as const,
@@ -145,6 +182,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
           launchId: { type: "number", description: "Optional launch to take the result from." },
           historySize: { type: "number", description: "Default 5." },
           compact: { type: "boolean", description: "Skip scenario, issue list and history. Keep card identity, references, change marker and selected launch result." },
+          includePrecondition: { type: "boolean", description: "Include complete precondition text, also in compact mode." },
           fullScenario: { type: "boolean", description: "Return scenario steps untrimmed (can be 30K+ chars)." },
           projectId: { type: "number" },
         },
@@ -238,6 +276,22 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       };
     },
 
+    list_unexecuted_results: async (rawArgs: unknown) => {
+      const args = asObject(rawArgs);
+      const launchId = getRequiredId(args, "launchId");
+      const assignee = getOptionalString(args, "assignee");
+      if (assignee !== undefined && !assignee.trim()) throw new Error("Expected a non-empty assignee login.");
+      const launch = await client.get<{ projectId: number; closed: boolean }>(`/api/launch/${launchId}`);
+      const page = await readLaunchResults(client, launchId);
+      const items = page.rows.filter(row => row.status == null && (assignee === undefined || row.assignee === assignee))
+        .map(row => ({ resultId: row.id, testCaseId: row.testCaseId, name: row.name, manual: row.manual,
+          status: null, assignee: row.assignee ?? null, parameters: visibleParameters(row) }));
+      const complete = page.complete && items.every(item => Number.isSafeInteger(item.testCaseId) && (item.testCaseId ?? 0) > 0);
+      return { launchId, projectId: launch.projectId, closed: launch.closed, complete,
+        pendingState: !complete ? "unknown" : items.length ? "found" : "none",
+        read: page.rows.length, total: page.total, count: items.length, items };
+    },
+
     compare_launches: async (rawArgs: unknown) => {
       const args = asObject(rawArgs);
       const ids = [getRequiredId(args, "baseId"), getRequiredId(args, "currentId")];
@@ -257,6 +311,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
       const launchId = getOptionalNumber(args, "launchId");
       const historySize = getOptionalNumber(args, "historySize") ?? 5;
       const compact = getOptionalBoolean(args, "compact") === true;
+      const includePrecondition = getOptionalBoolean(args, "includePrecondition") === true;
       const fullScenario = getOptionalBoolean(args, "fullScenario") === true;
 
       const testCase = await client.get<Record<string, unknown>>(`/api/testcase/${testCaseId}`);
@@ -291,22 +346,25 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
                 // Check the launch itself first: a search in the wrong project returns 0 rows, not 403.
                 const launch = await client.get<{ projectId?: number; name?: string }>(`/api/launch/${launchId}`);
                 if (typeof launch?.projectId === "number" && launch.projectId !== projectId) {
-                  return { launchId, access: "ok", execution: "absent", note: `Launch belongs to project ${launch.projectId}, the case to ${projectId}.` };
+                  return { launchId, access: "ok", execution: "absent", hasResult: false, note: `Launch belongs to project ${launch.projectId}, the case to ${projectId}.` };
                 }
                 const final = await readLaunchResults(client, launchId);
                 const rows = final.rows.filter(row => row.testCaseId === testCaseId);
                 if (!final.complete || rows.length > 1) {
                   return { launchId, access: "ok", execution: final.complete ? "ambiguous" : "unknown", complete: final.complete,
-                    variants: rows.map(row => ({ resultId: row.id, status: row.status ?? null, parameters: visibleParameters(row) })) };
+                    hasResult: rows.length ? true : null,
+                    variants: rows.map(row => ({ resultId: row.id, assignee: row.assignee ?? null, status: row.status ?? null, parameters: visibleParameters(row) })) };
                 }
-                if (!rows.length) return { launchId, access: "ok", execution: "absent", note: "No final result for this case in the launch." };
+                if (!rows.length) return { launchId, access: "ok", execution: "absent", hasResult: false, note: "No final result for this case in the launch." };
                 const [full] = rows;
                 const status = full.status ?? null;
                 return {
                   launchId,
                   access: "ok",
                   execution: status === null ? "absent" : "present",
-                  resultId: full?.id,
+                  hasResult: true,
+                  assignee: full.assignee ?? null,
+                  resultId: full.id,
                   status,
                   manual: full?.manual,
                   message: typeof full?.message === "string" ? full.message.slice(0, 1500) : null,
@@ -315,7 +373,7 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
                 };
               } catch (error) {
                 if (error instanceof AllureApiError && error.kind === "forbidden") {
-                  return { launchId, access: "forbidden", execution: "unknown", note: "The API token cannot read this launch (likely another project)." };
+                  return { launchId, access: "forbidden", execution: "unknown", hasResult: null, note: "The API token cannot read this launch (likely another project)." };
                 }
                 throw error;
               }
@@ -336,8 +394,10 @@ export function createInsightTools(client: AllureApiClient): ToolBundle {
           links: testCase?.links,
           description: compact ? undefined : description.length > 1500 ? `${description.slice(0, 1500)}…` : description,
           preconditionChars: precondition.length,
+          ...(includePrecondition ? { precondition } : {}),
         },
         references: {
+          prerequisiteCaseIds: [...new Set([...precondition.matchAll(/\/test-cases\/(\d+)\b/g)].map(m => Number(m[1])))],
           confluencePageIds: [...new Set([...text.matchAll(CONFLUENCE_PAGE)].map((m) => m[1]))],
           jiraKeys: [...new Set([...text.matchAll(JIRA_KEY)].map((m) => m[1]))].filter((key) => !/^(CASE|UTF|ISO)-/.test(key)),
         },

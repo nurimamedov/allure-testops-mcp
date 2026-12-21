@@ -2,6 +2,16 @@
 
 An MCP server for reading and updating test cases, launches, results and plans in Allure TestOps.
 
+
+## Reviewing a launch
+
+Use `list_unexecuted_results` to find assignments without a status. Check
+`complete` before concluding there are no matches. `get_case_bundle` distinguishes
+missing results from unexecuted or ambiguous variants. Set `fullScenario: true`
+to expose nested `action` and `expected` fields alongside the original step data.
+Use `includePrecondition: true` for setup details. Run `npm run eval` to check
+the evidence rules offline.
+
 ## Features
 
 - JWT bearer auth exchange from user API token, with in-memory caching and refresh on expiry.

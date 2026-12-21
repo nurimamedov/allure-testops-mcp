@@ -2,8 +2,8 @@ import type { AllureApiClient } from "../client.js";
 
 type Parameter = { name?: string; value?: string; hidden?: boolean; excluded?: boolean };
 export type LaunchResult = {
-  id: number; testCaseId?: number; status?: string | null; name?: string;
-  historyKey?: string; parameters?: Parameter[]; message?: string; trace?: string; manual?: boolean;
+  id: number; launchId?: number; testCaseId?: number; status?: string | null; name?: string;
+  historyKey?: string; parameters?: Parameter[]; message?: string; trace?: string; manual?: boolean; assignee?: string;
 };
 
 type ResultPage = { content: LaunchResult[]; totalElements?: number; last?: boolean };
@@ -16,17 +16,26 @@ export async function readLaunchResults(client: AllureApiClient, launchId: numbe
   for (let page = 0; ; page++) {
     const data = await client.get<ResultPage>("/api/testresult", { launchId, page, size: 100, sort: "id,asc" });
     if (!Array.isArray(data?.content)) throw new Error("Invalid launch results page");
+    if (data.totalElements !== undefined && (!Number.isSafeInteger(data.totalElements) || data.totalElements < 0)) complete = false;
+    if (data.last !== undefined && typeof data.last !== "boolean") complete = false;
     if (total !== undefined && data.totalElements !== undefined && data.totalElements !== total) complete = false;
     total = data.totalElements ?? total;
     const before = rows.length;
     for (const row of data.content) {
-      if (!Number.isSafeInteger(row.id) || seen.has(row.id)) {
+      if (!Number.isSafeInteger(row?.id) || row.id <= 0 || seen.has(row.id)) {
         complete = false;
         continue;
       }
+      if (row.status != null && (typeof row.status !== "string" || !row.status.trim())) complete = false;
+      if (row.launchId !== undefined && row.launchId !== launchId) {
+        complete = false;
+        continue;
+      }
+      if (row.assignee != null && (typeof row.assignee !== "string" || !row.assignee.trim() ||
+        row.assignee !== row.assignee.trim())) complete = false;
       seen.add(row.id);
-      const { id, testCaseId, status, name, historyKey, parameters, manual, message, trace } = row;
-      rows.push({ id, testCaseId, status, name, historyKey, parameters, manual, message, trace });
+      const { id, testCaseId, status, name, historyKey, parameters, manual, message, trace, assignee } = row;
+      rows.push({ id, testCaseId, status, name, historyKey, parameters, manual, message, trace, assignee });
     }
     if (data.last === true) break;
     if (data.last === undefined && total === undefined) {
@@ -42,6 +51,7 @@ export async function readLaunchResults(client: AllureApiClient, launchId: numbe
       break;
     }
   }
+  rows.sort((a, b) => a.id - b.id);
   return { rows, total: total ?? rows.length, complete: complete && (total === undefined || total === rows.length) };
 }
 
@@ -59,7 +69,7 @@ export function compareResults(base: LaunchResult[], current: LaunchResult[]) {
   const groups = new Map<string, { base: LaunchResult[]; current: LaunchResult[] }>();
   const ambiguous = [];
   for (const [side, rows] of [["base", base], ["current", current]] as const) {
-    for (const row of rows) {
+    for (const row of [...rows].sort((a, b) => a.id - b.id)) {
       const key = identity(row);
       if (!key) {
         ambiguous.push({ side, resultId: row.id, reason: "missing testCaseId" });

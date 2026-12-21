@@ -141,14 +141,81 @@ describe("triage helpers", () => {
     ]);
   });
 
+  it("lists pending assignments once per final page and never treats incomplete coverage as complete", async () => {
+    const client = createMockClient(7);
+    const tools = createInsightTools(client as never).handlers;
+    client.get.mockResolvedValueOnce({ projectId: 7, closed: false })
+      .mockResolvedValueOnce({ content: [{ id: 1, assignee: "A", status: "passed" }, { id: 2, assignee: "B" }], totalElements: 3, last: false })
+      .mockResolvedValueOnce({ content: [{ id: 3, testCaseId: 10, assignee: "A", manual: true }], totalElements: 3, last: true });
+    expect(await tools.list_unexecuted_results({ launchId: 4, assignee: "A" })).toMatchObject({
+      count: 1, read: 3, complete: true, items: [{ resultId: 3, testCaseId: 10, assignee: "A", status: null }],
+    });
+    expect(client.get).toHaveBeenCalledTimes(3);
+    client.get.mockResolvedValueOnce({ projectId: 7 }).mockResolvedValueOnce({ content: [], totalElements: 9, last: true });
+    expect(await tools.list_unexecuted_results({ launchId: 4 })).toMatchObject({ complete: false, read: 0 });
+    await expect(tools.list_unexecuted_results({ launchId: 4, assignee: " " })).rejects.toThrow("assignee");
+    expect(annotationsFor("list_unexecuted_results").readOnlyHint).toBe(true);
+  });
+
+  it("distinguishes missing, incomplete and multiple final results", async () => {
+    const client = createMockClient(7);
+    const tools = createInsightTools(client as never).handlers;
+    const pages = [
+      { content: [], last: true },
+      { content: [], last: true, totalElements: 2 },
+      { content: [{ id: 1, testCaseId: 5, assignee: "A" }, { id: 2, testCaseId: 5, assignee: "B" }], last: true },
+    ];
+    client.get.mockImplementation(async (path: string) => path === "/api/testresult" ? pages.shift() : { projectId: 7, content: [] });
+    const args = { testCaseId: 5, launchId: 4, compact: true };
+    expect(await tools.get_case_bundle(args)).toMatchObject({ result: { hasResult: false } });
+    expect(await tools.get_case_bundle(args)).toMatchObject({ result: { hasResult: null, execution: "unknown" } });
+    expect(await tools.get_case_bundle(args)).toMatchObject({ result: { hasResult: true, execution: "ambiguous", variants: [{ assignee: "A" }, { assignee: "B" }] } });
+  });
+
+  it("exposes nested action and expected from full scenarios without changing their raw fields", async () => {
+    const client = createMockClient(7);
+    const name = JSON.stringify({ action: "Open order", expected: "Created" });
+    const keyword = JSON.stringify({ action: "Ignored", expected: "Confirmed" });
+    const scenario = { id: 7, steps: [{ name, attachments: [{ id: 9 }], steps: [
+      { name: "Plain step", keyword, action: "Explicit", expectedResult: "Original" },
+      { keyword: JSON.stringify({ action: "Inspect", expected: "Valid" }), steps: [
+        { name: '{"action":', keyword: "Given" },
+        { name: "null" },
+        { name: JSON.stringify({ action: 17, expected: false }) },
+        { name: JSON.stringify({ action: "Keep", expected: "Missing" }), expected: "" },
+        { name: JSON.stringify({ action: "First" }), keyword },
+      ] },
+    ] }] };
+    const original = structuredClone(scenario);
+    client.get.mockImplementation(async (path: string) => {
+      if (path === "/api/testcase/5") return { id: 5, projectId: 7 };
+      if (path === "/api/testcase/5/scenario") return scenario;
+      return { content: [] };
+    });
+    const tools = createInsightTools(client as never).handlers;
+    const full = await tools.get_case_bundle({ testCaseId: 5, fullScenario: true });
+    expect(full.scenario).toEqual({ ...original, steps: [{ ...original.steps[0], action: "Open order", expected: "Created", steps: [
+      { ...original.steps[0].steps[0], expected: "Confirmed" },
+      { ...original.steps[0].steps[1], action: "Inspect", expected: "Valid", steps: [
+        ...original.steps[0].steps[1].steps!.slice(0, 3),
+        { ...original.steps[0].steps[1].steps![3], action: "Keep" },
+        { ...original.steps[0].steps[1].steps![4], action: "First", expected: "Confirmed" },
+      ] },
+    ] }] });
+    expect(scenario).toEqual(original);
+    const summary = await tools.get_case_bundle({ testCaseId: 5 });
+    expect(summary.scenario).toEqual({ stepCount: 1, totalChars: JSON.stringify(original).length, steps: ["1. Open order → Created (+2 substeps)"] });
+    expect((await tools.get_case_bundle({ testCaseId: 5, compact: true, fullScenario: true })).scenario).toBeUndefined();
+  });
+
   it("get_case_bundle reports forbidden launches and absent execution distinctly", async () => {
     const client = createMockClient(7);
     const { AllureApiError } = await import("../../src/errors.js");
     client.get.mockImplementation(async (path: string, query?: Record<string, unknown>) => {
-      if (path === "/api/testcase/5") return { id: 5, projectId: 7, name: "PROJ-8390 case", description: "[spec](https://confluence.example.com/pages/viewpage.action?pageId=100200300)" };
+      if (path === "/api/testcase/5") return { id: 5, projectId: 7, name: "PROJ-42 case", precondition: "[Setup](/project/7/test-cases/2004?treeId=7)", description: "[spec](https://confluence.example.com/pages/viewpage.action?pageId=100200300)" };
       if (path === "/api/testresult") {
         if (query?.launchId === 9) throw new AllureApiError({ kind: "forbidden", method: "GET", path, status: 403, message: "Forbidden" });
-        return { content: [{ id: 50, testCaseId: 5, manual: true, status: null }], last: true };
+        return { content: [{ id: 50, testCaseId: 5, assignee: "A", manual: true, status: null }], last: true };
       }
       if (path === "/api/testresult/50") return { id: 50, status: null, manual: true };
       if (path === "/api/testcase/audit")
@@ -158,11 +225,14 @@ describe("triage helpers", () => {
     const tools = createInsightTools(client as never).handlers;
     const forbidden = (await tools.get_case_bundle({ testCaseId: 5, launchId: 9 })) as Record<string, any>;
     expect(forbidden.result.access).toBe("forbidden");
-    expect(forbidden.references).toEqual({ confluencePageIds: ["100200300"], jiraKeys: ["PROJ-8390"] });
+    expect(forbidden.testCase.precondition).toBeUndefined();
+    expect(forbidden.result.hasResult).toBeNull();
+    expect(forbidden.references).toEqual({ prerequisiteCaseIds: [2004], confluencePageIds: ["100200300"], jiraKeys: ["PROJ-42"] });
     expect(forbidden.lastChange).toMatchObject({ changeId: 901, fields: ["scenario"] });
     expect(client.get).toHaveBeenCalledWith("/api/testcase/audit", { testCaseId: 5, size: 1, sort: "timestamp,desc" });
-    const absent = (await tools.get_case_bundle({ testCaseId: 5, launchId: 1 })) as Record<string, any>;
-    expect(absent.result).toMatchObject({ access: "ok", execution: "absent", status: null, manual: true });
+    const absent = (await tools.get_case_bundle({ testCaseId: 5, launchId: 1, compact: true, includePrecondition: true })) as Record<string, any>;
+    expect(absent.testCase.precondition).toContain("2004");
+    expect(absent.result).toMatchObject({ hasResult: true, assignee: "A", access: "ok", execution: "absent", status: null, manual: true });
   });
 });
 

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-21T10:44:39.166Z",
-  "totalTools": 63,
+  "generatedAt": "2026-12-21T13:46:30.023Z",
+  "totalTools": 64,
   "categories": [
     {
       "name": "Test Cases",
@@ -92,7 +92,7 @@
         },
         {
           "name": "get_test_case",
-          "description": "Get a test case by ID.",
+          "description": "Get a test case including precondition. Pass id, not testCaseId.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -872,12 +872,23 @@
         },
         {
           "name": "get_test_case_scenario",
-          "description": "Get scenario for a test case.",
+          "description": "Get the full scenario by id. To limit output, pass offset or limit for a slice of top-level steps with explicit coverage.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "number"
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "First top-level step (zero-based)."
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Steps per slice, default 10 when offset is set."
               }
             },
             "required": [
@@ -3170,6 +3181,25 @@
           }
         },
         {
+          "name": "list_unexecuted_results",
+          "description": "Read final results without status in one launch, optionally for an exact assignee login. Check complete before concluding none are pending. No retry history or caching.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "launchId": {
+                "type": "number"
+              },
+              "assignee": {
+                "type": "string",
+                "description": "Exact TestOps login, case-sensitive. Omit for all assignees."
+              }
+            },
+            "required": [
+              "launchId"
+            ]
+          }
+        },
+        {
           "name": "compare_launches",
           "description": "Compare final results in two explicit launches of the same project. Reports status transitions, missing cases and ambiguous variants.",
           "inputSchema": {
@@ -3190,7 +3220,7 @@
         },
         {
           "name": "get_case_bundle",
-          "description": "One call for a test case: summary (no HTML), Confluence page ids and Jira keys found in it, scenario, linked issues, lastChange (changeId = version marker of the card, moves on step edits too), its result in a given launch and recent history. A manual result with status=null is reported as execution=\"absent\"; a 403 is reported as access=\"forbidden\" (no rights), never as missing data.",
+          "description": "One call for a test case: summary (no HTML), Confluence page ids and Jira keys found in it, scenario, linked issues, lastChange (changeId = version marker of the card, moves on step edits too), its final result (hasResult, assignee) and recent history. Use includePrecondition for full setup. A manual result with status=null is reported as execution=\"absent\"; a 403 is reported as access=\"forbidden\" (no rights), never as missing data.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -3208,6 +3238,10 @@
               "compact": {
                 "type": "boolean",
                 "description": "Skip scenario, issue list and history. Keep card identity, references, change marker and selected launch result."
+              },
+              "includePrecondition": {
+                "type": "boolean",
+                "description": "Include complete precondition text, also in compact mode."
               },
               "fullScenario": {
                 "type": "boolean",

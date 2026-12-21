@@ -72,6 +72,10 @@ export function getOptionalStringArray(
 }
 
 export function getRequiredId(args: ToolArgs, key = "id"): number {
+  if (args[key] === undefined && (key === "id" || key === "testCaseId")) {
+    const other = key === "id" ? "testCaseId" : "id";
+    if (other in args) throw new Error(`Expected numeric "${key}" for this tool, received "${other}".`);
+  }
   return getRequiredNumber(args, key);
 }
 
